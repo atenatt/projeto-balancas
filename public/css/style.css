@@ -144,7 +144,7 @@ header h1 {
 
 main {
     width: 100%;
-    max-width: 900px;
+    max-width: 1400px; /* Aumentado para caber 5 colunas lado a lado */
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -153,71 +153,78 @@ main {
     box-sizing: border-box;
 }
 
-/* Seletor de Loja */
-#selector-container {
-    text-align: center;
+/* ========================================== */
+/* BARRA DE NAVEGAÇÃO DE LOJAS (ADMIN)        */
+/* ========================================== */
+.store-nav {
     width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
     margin-bottom: 2rem;
-}
-
-label {
-    font-size: 1.2rem;
-    font-weight: 600;
-    color: #d32f2f;
-    display: block;
-    margin-bottom: 1rem;
-}
-
-select {
-    appearance: none;
-    background-color: #fff;
-    border: 2px solid #d32f2f;
-    color: #d32f2f;
-    font-size: 1.2rem;
-    font-weight: bold;
-    padding: 1rem 3rem 1rem 1.5rem;
-    border-radius: 8px;
-    cursor: pointer;
-    outline: none;
-    width: 100%;
-    max-width: 400px;
-    background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23d32f2f%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
-    background-repeat: no-repeat;
-    background-position: right 1rem top 50%;
-    background-size: 0.8rem auto;
-}
-
-/* Área da Loja Selecionada */
-#active-store-header {
-    display: none;
-    width: 100%;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
     border-bottom: 2px solid #eee;
-    padding-bottom: 1rem;
 }
 
-#active-store-header h2 { margin: 0; color: #d32f2f; }
-
-.btn-voltar {
+.btn-store-nav {
     background-color: #fff;
     color: #d32f2f;
-    border: 1px solid #d32f2f;
-    padding: 0.5rem 1rem;
-    border-radius: 6px;
+    border: 2px solid #d32f2f;
+    padding: 0.8rem 1.5rem;
+    border-radius: 8px;
+    font-size: 1.1rem;
     font-weight: bold;
     cursor: pointer;
+    transition: all 0.2s ease;
 }
-.btn-voltar:hover { background-color: #d32f2f; color: #fff; }
+
+.btn-store-nav:hover {
+    background-color: #ffebee;
+}
+
+/* Classe para destacar a loja que está selecionada no momento */
+.btn-store-nav.active {
+    background-color: #d32f2f;
+    color: #fff;
+    box-shadow: 0 4px 8px rgba(211, 47, 47, 0.3);
+}
 
 /* Grid de Balanças */
 #status-container {
     width: 100%;
     display: none;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    grid-template-columns: repeat(5, 1fr); /* Exatamente 5 colunas por linha */
     gap: 1.5rem;
     margin-bottom: 3rem;
+}
+
+/* ========================================== */
+/* RESPONSIVIDADE PARA TELAS MENORES          */
+/* ========================================== */
+@media (max-width: 1200px) {
+    #status-container {
+        grid-template-columns: repeat(4, 1fr); /* 4 colunas em tablets/monitores pequenos */
+    }
+}
+@media (max-width: 900px) {
+    #status-container {
+        grid-template-columns: repeat(3, 1fr); /* 3 colunas */
+    }
+}
+@media (max-width: 600px) {
+    header { 
+        flex-direction: column; 
+        gap: 0.8rem; 
+        padding: 1.2rem 1rem; 
+    }
+    .user-bar { 
+        position: static; 
+        transform: none; 
+    }
+    #status-container {
+        grid-template-columns: repeat(1, 1fr); /* 1 coluna em celulares */
+    }
 }
 
 /* Cards */

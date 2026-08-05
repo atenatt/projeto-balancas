@@ -43,22 +43,13 @@
         </header>
 
         <main>
-            <!-- Container de Seleção (oculto automaticamente para supervisores) -->
-            <div id="selector-container">
-                <label for="storeSelect">Monitoramento por Loja</label>
-                <select id="storeSelect">
-                    <option value="">-- Selecione uma Loja --</option>
-                </select>
-            </div>
-
-            <!-- Cabeçalho da Loja Ativa -->
-            <div id="active-store-header">
-                <h2 id="store-title">Balanças da Loja</h2>
-                <button class="btn-voltar" id="btn-voltar">Trocar Loja</button>
+            <!-- Barra de Navegação de Lojas (Sempre visível para Admin) -->
+            <div id="store-nav" class="store-nav" style="display: none;">
+                <!-- Botões injetados via JS -->
             </div>
 
             <!-- Container dos Cards -->
-            <div id="status-container">
+            <div id="status-container" style="display: none;">
                 <!-- Cards injetados via JS -->
             </div>
         </main>

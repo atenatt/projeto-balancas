@@ -8,16 +8,10 @@ const DOM = {
     inputLoginPin: document.getElementById('input-login-pin'),
     loginError: document.getElementById('login-error'),
     btnLogin: document.getElementById('btn-login'),
-
     userBadge: document.getElementById('user-badge'),
     btnLogout: document.getElementById('btn-logout'),
-
-    storeSelect: document.getElementById('storeSelect'),
-    selectorContainer: document.getElementById('selector-container'),
-    activeStoreHeader: document.getElementById('active-store-header'),
+    storeNav: document.getElementById('store-nav'), // Novo contêiner de botões
     statusContainer: document.getElementById('status-container'),
-    storeTitle: document.getElementById('store-title'),
-
     modal: document.getElementById('modal-overlay'),
     lblLoja: document.getElementById('lbl-loja'),
     lblBalanca: document.getElementById('lbl-balanca'),
@@ -55,47 +49,56 @@ export function setLoginLoading(isLoading) {
 }
 
 export function renderUserBadge(user) {
-    const papel = user.role === 'gerente'
-        ? 'Gerente'
-        : `Supervisor · Loja ${user.loja} · ${user.setores.join(', ')}`;
+    let papel = '';
+    if (user.role === 'admin') {
+        papel = 'Administrador Geral';
+    } else if (user.role === 'gerente') {
+        papel = `Gerente - Loja ${user.loja}`;
+    } else {
+        papel = `Supervisor - Loja ${user.loja} - ${user.setores.join(', ')}`;
+    }
     DOM.userBadge.innerHTML = `<strong>${user.nome}</strong><span>${papel}</span>`;
 }
 
 // ==========================================
-// SELETOR DE LOJA
+// SELETOR DE LOJA (NAVEGAÇÃO PARA O ADMIN)
 // ==========================================
-export function popularSeletorLojas(lojasIds) {
-    DOM.storeSelect.innerHTML = '<option value="">-- Selecione uma Loja --</option>';
+export function popularSeletorLojas(lojasIds, onLojaClick) {
+    DOM.storeNav.innerHTML = '';
+    DOM.storeNav.style.display = 'flex'; // Exibe a barra para o admin
+    
     lojasIds.forEach(id => {
-        const opt = document.createElement('option');
-        opt.value = id;
-        opt.textContent = `Loja ${id}`;
-        DOM.storeSelect.appendChild(opt);
+        const btn = document.createElement('button');
+        btn.className = 'btn-store-nav';
+        btn.textContent = `Loja ${id}`;
+        
+        btn.addEventListener('click', () => {
+            // Remove a classe 'active' de todos os botões e coloca no botão clicado
+            document.querySelectorAll('.btn-store-nav').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            onLojaClick(id);
+        });
+        
+        DOM.storeNav.appendChild(btn);
     });
 }
 
-// Para supervisores: pula a tela de seleção e mostra a loja fixa direto
 export function ocultarSeletorDeLoja() {
-    DOM.selectorContainer.style.display = 'none';
-}
-
-// Alterna entre a visão de "Escolher Loja" e a visão de "Cards da Loja"
-export function toggleView(showStore, loja = '') {
-    if (showStore) {
-        DOM.selectorContainer.style.display = 'none';
-        DOM.activeStoreHeader.style.display = 'flex';
-        DOM.statusContainer.style.display = 'grid';
-        DOM.storeTitle.textContent = `Balanças da Loja ${loja}`;
-    } else {
-        DOM.selectorContainer.style.display = 'block';
-        DOM.activeStoreHeader.style.display = 'none';
-        DOM.statusContainer.style.display = 'none';
-        DOM.statusContainer.innerHTML = '';
-    }
+    DOM.storeNav.style.display = 'none'; // Esconde para gerente/supervisor
 }
 
 export function esconderBotaoTrocarLoja() {
-    document.getElementById('btn-voltar').style.display = 'none';
+    // Essa função não faz mais nada pois removemos o botão "voltar", mas deixamos ela aqui 
+    // vazia para não quebrar o app.js que ainda a chama.
+}
+
+export function toggleView(showStore, loja = '') {
+    if (showStore) {
+        DOM.statusContainer.style.display = 'grid';
+    } else {
+        DOM.statusContainer.style.display = 'none';
+        DOM.statusContainer.innerHTML = '';
+    }
 }
 
 export function showMessage(htmlMessage) {

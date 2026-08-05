@@ -65,21 +65,16 @@ const MGV_LOJAS = {
 };
 
 // ==========================================
-// USUÁRIOS "SEED" — edite esta lista para cadastrar/alterar acessos.
-// Rode o servidor de novo após editar: usuários novos (por nome) são
-// inseridos automaticamente; usuários já existentes no banco NÃO são
-// sobrescritos (assim um PIN trocado pelo próprio usuário não é perdido).
-// role: 'gerente' (acessa tudo) ou 'supervisor' (loja + setores específicos)
+// USUÁRIOS "SEED"
 // ==========================================
 const SEED_USERS = [
-    { nome: 'Gerente', pin: '1234', role: 'gerente', loja: 5, setores: null },
+    { nome: 'Admin', pin: '0000', role: 'admin', loja: null, setores: null }, // Acesso total a tudo
+    { nome: 'Gerente', pin: '1234', role: 'gerente', loja: 5, setores: null }, // Acesso total SOMENTE na loja 5
+    { nome: 'Ana', pin: '4321', role: 'gerente', loja: 7, setores: null }, // Acesso total SOMENTE na loja 7
     { nome: 'Marcos', pin: '4321', role: 'supervisor', loja: 4, setores: ['Frios'] },
-    { nome: 'Ana', pin: '4321', role: 'gerente', loja: 7, setores: null },
-    // Exemplo de supervisor com mais de um setor na mesma loja:
-    // { nome: 'Ana', pin: '5555', role: 'supervisor', loja: 7, setores: ['Açougue', 'Hortifruti'] },
 ];
 
-const SESSION_MAX_AGE_MS = 30 * 60 * 1000; // 30 minutos de inatividade
+const SESSION_MAX_AGE_MS = 10 * 60 * 1000; // 10 minutos de inatividade
 
 app.use(express.json());
 app.use(session({
@@ -96,6 +91,12 @@ app.use(session({
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ==========================================
+// CONTROLE DE COOLDOWN (TRAVA DE 10 MINUTOS)
+// ==========================================
+const COOLDOWN_MINUTOS = 10;
+const balancasEmCooldown = new Map(); // Guarda a última vez que a balança recebeu carga
+
+// ==========================================
 // BANCO SQLITE
 // ==========================================
 const db = new sqlite3.Database('./data/database.sqlite');
@@ -107,6 +108,17 @@ db.serialize(() => {
         role TEXT NOT NULL,
         loja TEXT,
         setores TEXT
+    )`);
+
+    // NOVA TABELA DE LOGS DE CARGA
+    db.run(`CREATE TABLE IF NOT EXISTS logs_carga (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        usuario TEXT NOT NULL,
+        role TEXT NOT NULL,
+        loja TEXT NOT NULL,
+        balanca TEXT NOT NULL,
+        opcoes TEXT NOT NULL,
+        data_hora DATETIME DEFAULT CURRENT_TIMESTAMP
     )`);
 
     // Migração: se a tabela existente é da versão antiga (sem pin_hash), recria o schema
@@ -199,15 +211,20 @@ function requireAuth(req, res, next) {
 
 // Confere se o usuário logado pode operar uma balança específica
 function podeOperarBalanca(user, loja, balancaId) {
-    if (user.role === 'gerente') return true;
+    if (user.role === 'admin') return true; // Admin manda em tudo
+    
+    // Se não for admin, obrigatoriamente tem que pertencer à loja consultada
+    if (String(user.loja) !== String(loja)) return false; 
+    
+    if (user.role === 'gerente') return true; // Gerente opera qualquer balança da SUA loja
+    
     if (user.role !== 'supervisor') return false;
-    if (String(user.loja) !== String(loja)) return false;
 
     const balancasDaLoja = MGV_LOJAS[String(loja)] || [];
     const balanca = balancasDaLoja.find(b => String(b.id) === String(balancaId));
     if (!balanca) return false;
 
-    return user.setores.includes(balanca.setor);
+    return user.setores.includes(balanca.setor); // Supervisor opera só seu setor
 }
 
 // ==========================================
@@ -251,14 +268,15 @@ app.get('/api/session', (req, res) => {
 // ==========================================
 app.get('/api/config/lojas', requireAuth, (req, res) => {
     const user = req.session.user;
-
-    if (user.role === 'gerente') {
-        return res.json({ success: true, lojas: MGV_LOJAS });
+    
+    if (user.role === 'admin') {
+        return res.json({ success: true, lojas: MGV_LOJAS }); // Admin recebe a lista inteira de lojas
     }
 
-    // Supervisor só recebe a própria loja
+    // Gerente e Supervisor agora só recebem os dados da própria loja
     const lojas = {};
     if (MGV_LOJAS[user.loja]) lojas[user.loja] = MGV_LOJAS[user.loja];
+
     res.json({ success: true, lojas, setoresPermitidos: user.setores });
 });
 
@@ -289,26 +307,58 @@ app.get('/api/balancas/:loja', requireAuth, async (req, res) => {
 });
 
 // ==========================================
-// ROTA: ENVIAR CARGA (autorização via sessão, sem PIN novamente)
+// ROTA: ENVIAR CARGA (COM LOG E COOLDOWN DE 10 MIN)
 // ==========================================
 app.post('/api/carga', requireAuth, async (req, res) => {
-    const { loja, balanca } = req.body;
+    // Definimos '031' como padrão, facilitando futuras implementações de outros códigos
+    const { loja, balanca, opcoes = '031' } = req.body; 
     const user = req.session.user;
 
+    // 1. Verificação de permissões de Setor (RBAC)
     if (!podeOperarBalanca(user, loja, balanca)) {
         console.log(`[AVISO] ${user.nome} tentou forçar carga sem permissão (loja ${loja}, balança ${balanca}).`);
         return res.status(403).json({ success: false, message: 'Você não tem permissão para operar esta balança.' });
     }
 
-    try {
-        const balancaFormatada = String(balanca).padStart(2, '0');
-        const urlCarga = `${MGV_API_URL}/SolicitaCargaNaBalancaEX?palavraChave=${PALAVRA_CHAVE}&loja=${loja}&balancas=${balancaFormatada}&opcoes=031`;
-        console.log(`[INFO] Enviando Carga (autorizado por ${user.nome}): ${urlCarga}`);
+    // 2. Verificação do Cooldown (10 minutos)
+    const cooldownKey = `${loja}_${balanca}`;
+    const ultimaCarga = balancasEmCooldown.get(cooldownKey);
+    const agora = Date.now();
 
+    if (ultimaCarga && (agora - ultimaCarga) < (COOLDOWN_MINUTOS * 60 * 1000)) {
+        const tempoRestanteMs = (COOLDOWN_MINUTOS * 60 * 1000) - (agora - ultimaCarga);
+        const minutosRestantes = Math.ceil(tempoRestanteMs / 60000);
+        return res.status(429).json({ 
+            success: false, 
+            message: `Aguarde ${minutosRestantes} minuto(s) para enviar nova carga a esta balança.` 
+        });
+    }
+
+    try {
+        // 3. Formatação (Garante 2 dígitos com zeros à esquerda: Loja 4 vira "04")
+        const lojaFormatada = String(loja).padStart(2, '0');
+        const balancaFormatada = String(balanca).padStart(2, '0');
+
+        const urlCarga = `${MGV_API_URL}/SolicitaCargaNaBalancaEX?palavraChave=${PALAVRA_CHAVE}&loja=${lojaFormatada}&balancas=${balancaFormatada}&opcoes=${opcoes}`;
+        console.log(`[INFO] Carga solicitada por ${user.nome}: ${urlCarga}`);
+
+        // 4. Disparo para a API do MGV7
         const response = await fetch(urlCarga, { method: 'GET', headers: authHeaders });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
-        res.json({ success: true, message: `Carga autorizada por ${user.nome} e enviada com sucesso!` });
+        // 5. Registra o Cooldown para esta balança
+        balancasEmCooldown.set(cooldownKey, agora);
+
+        // 6. Registra no Log do Banco de Dados
+        db.run(
+            `INSERT INTO logs_carga (usuario, role, loja, balanca, opcoes) VALUES (?, ?, ?, ?, ?)`,
+            [user.nome, user.role, lojaFormatada, balancaFormatada, opcoes],
+            (err) => {
+                if (err) console.error('[ERRO] Falha ao registrar log de carga no banco:', err.message);
+            }
+        );
+
+        res.json({ success: true, message: `Carga enviada! Uma nova carga para a balança ${balanca} só poderá ser feita em 10 minutos.` });
     } catch (error) {
         console.error(`[ERRO] Falha ao enviar carga: ${error.message}`);
         res.status(500).json({ success: false, message: `Falha ao enviar comando ao MGV: ${error.message}` });

@@ -4,8 +4,6 @@ import {
     popularSeletorLojas, ocultarSeletorDeLoja, esconderBotaoTrocarLoja
 } from './ui.js';
 
-const storeSelect = document.getElementById('storeSelect');
-const btnVoltar = document.getElementById('btn-voltar');
 const btnFecharModal = document.getElementById('btn-fechar-modal');
 const btnConfirmarCarga = document.getElementById('btn-confirmar-carga');
 
@@ -15,6 +13,7 @@ let masterLojas = {}; // vem do backend, já filtrado conforme o perfil do usuá
 // Decide se o usuário logado pode forçar carga numa balança específica
 function podeOperar(balancaConfig) {
     if (!currentUser) return false;
+    if (currentUser.role === 'admin') return true;
     if (currentUser.role === 'gerente') return true;
     return currentUser.setores.includes(balancaConfig.setor);
 }
@@ -41,43 +40,41 @@ async function carregarLoja(lojaSelecionada) {
 // Ponto de entrada chamado pelo login.js após autenticação bem-sucedida
 export async function initApp(user) {
     currentUser = user;
-
     const configResult = await fetchConfigLojas();
+
     if (!configResult.success) {
         showMessage(`<h3 style="color:red">Não foi possível carregar a configuração de lojas.</h3>`);
         return;
     }
+
     masterLojas = configResult.lojas || {};
 
-    if (user.role === 'supervisor') {
-        // Supervisor tem loja fixa: pula direto para o painel dessa loja
+    // Agora Supervisor E Gerente têm loja fixa e pulam o menu de seleção
+    if (user.role === 'supervisor' || user.role === 'gerente') {
         ocultarSeletorDeLoja();
         esconderBotaoTrocarLoja();
         const lojaFixa = user.loja;
         if (lojaFixa) {
             await carregarLoja(lojaFixa);
         } else {
-            showMessage('<h3 style="color:red">Seu usuário não tem uma loja configurada. Fale com o gerente.</h3>');
+            showMessage('<h3 style="color:red">Seu usuário não tem uma loja configurada. Fale com a TI.</h3>');
         }
         return;
     }
 
-    // Gerente: mostra seletor com todas as lojas disponíveis
-    popularSeletorLojas(Object.keys(masterLojas));
+    // Apenas o 'admin' chega até aqui e vê o menu de todas as lojas
+    const lojasDisponiveis = Object.keys(masterLojas);
+    
+    popularSeletorLojas(lojasDisponiveis, async (lojaSelecionada) => {
+        await carregarLoja(lojaSelecionada);
+    });
+
+    // Clica automaticamente na primeira loja disponível para o Admin não ver a tela vazia
+    if (lojasDisponiveis.length > 0) {
+        const primeiroBotao = document.querySelector('.btn-store-nav');
+        if (primeiroBotao) primeiroBotao.click();
+    }
 }
-
-// Fluxo: Selecionar uma Loja (apenas gerente vê o seletor)
-storeSelect.addEventListener('change', async function () {
-    const lojaSelecionada = this.value;
-    if (!lojaSelecionada) return;
-    await carregarLoja(lojaSelecionada);
-});
-
-// Fluxo: Voltar para tela inicial (apenas gerente)
-btnVoltar.addEventListener('click', function () {
-    storeSelect.value = '';
-    toggleView(false);
-});
 
 // Fluxo: Cancelar confirmação de carga
 btnFecharModal.addEventListener('click', closeModal);
