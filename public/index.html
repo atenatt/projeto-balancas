@@ -4,61 +4,79 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Monitoramento de Balanças</title>
-    <!-- Link para o CSS externo -->
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-    <header>
-        <h1>Painel MGV7</h1>
-    </header>
+    <!-- ============================== -->
+    <!-- TELA DE LOGIN                   -->
+    <!-- ============================== -->
+    <div id="login-screen" class="login-screen">
+        <div class="login-box">
+            <h1>Painel MGV7</h1>
+            <p class="login-subtitle">Acesse com seu usuário e PIN</p>
 
-    <main>
-        <!-- Container de Seleção -->
-        <div id="selector-container">
-            <label for="storeSelect">Monitoramento por Loja</label>
-            <select id="storeSelect">
-                <option value="">-- Selecione uma Loja --</option>
-                <option value="1">Loja 1</option>
-                <option value="4">Loja 4</option>
-                <option value="5">Loja 5</option>
-                <option value="6">Loja 6</option>
-                <option value="7">Loja 7</option>
-                <option value="8">Loja 8</option>
-                <option value="9">Loja 9</option>
-            </select>
+            <form id="login-form" autocomplete="off">
+                <label for="input-nome">Usuário</label>
+                <input type="text" id="input-nome" name="nome" placeholder="Seu nome" required>
+
+                <label for="input-login-pin">PIN</label>
+                <input type="password" id="input-login-pin" name="pin" maxlength="8" placeholder="****" inputmode="numeric" required>
+
+                <div id="login-error" class="login-error" style="display:none;"></div>
+
+                <button type="submit" id="btn-login" class="btn-confirm btn-full">Entrar</button>
+            </form>
         </div>
+    </div>
 
-        <!-- Cabeçalho da Loja Ativa -->
-        <div id="active-store-header">
-            <h2 id="store-title">Balanças da Loja</h2>
-            <button class="btn-voltar" id="btn-voltar">Trocar Loja</button>
-        </div>
+    <!-- ============================== -->
+    <!-- APLICAÇÃO (protegida)           -->
+    <!-- ============================== -->
+    <div id="app-screen" style="display:none;">
+        <header>
+            <h1>Painel MGV7</h1>
+            <div id="user-bar" class="user-bar">
+                <span id="user-badge" class="user-badge"></span>
+                <button id="btn-logout" class="btn-logout">Sair</button>
+            </div>
+        </header>
 
-        <!-- Container dos Cards -->
-        <div id="status-container">
-            <!-- Cards serão injetados aqui via JS -->
-        </div>
-    </main>
+        <main>
+            <!-- Container de Seleção (oculto automaticamente para supervisores) -->
+            <div id="selector-container">
+                <label for="storeSelect">Monitoramento por Loja</label>
+                <select id="storeSelect">
+                    <option value="">-- Selecione uma Loja --</option>
+                </select>
+            </div>
 
-    <!-- Modal de Autorização de Carga -->
-    <div id="modal-overlay" class="modal-overlay">
-        <div class="modal-content">
-            <h3>Autorização de Carga</h3>
-            <p>Insira o PIN do supervisor para atualizar a balança <strong id="lbl-balanca"></strong> da Loja <strong id="lbl-loja"></strong>.</p>
-            
-            <input type="password" id="input-pin" maxlength="6" placeholder="****">
-            <input type="hidden" id="hidden-loja">
-            <input type="hidden" id="hidden-balanca">
-            
-            <div class="modal-actions">
-                <button id="btn-fechar-modal" class="btn-cancel">Cancelar</button>
-                <button id="btn-confirmar-carga" class="btn-confirm">Confirmar</button>
+            <!-- Cabeçalho da Loja Ativa -->
+            <div id="active-store-header">
+                <h2 id="store-title">Balanças da Loja</h2>
+                <button class="btn-voltar" id="btn-voltar">Trocar Loja</button>
+            </div>
+
+            <!-- Container dos Cards -->
+            <div id="status-container">
+                <!-- Cards injetados via JS -->
+            </div>
+        </main>
+
+        <!-- Modal de Confirmação de Carga (sem PIN — usuário já autenticado) -->
+        <div id="modal-overlay" class="modal-overlay">
+            <div class="modal-content">
+                <h3>Confirmar envio de carga</h3>
+                <p>Enviar carga para a balança <strong id="lbl-balanca"></strong> (<span id="lbl-setor"></span>) da Loja <strong id="lbl-loja"></strong>?</p>
+
+                <div class="modal-actions">
+                    <button id="btn-fechar-modal" class="btn-cancel">Cancelar</button>
+                    <button id="btn-confirmar-carga" class="btn-confirm">Confirmar</button>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- Script principal carregado como módulo -->
-    <script type="module" src="js/app.js"></script>
+    <script type="module" src="js/login.js"></script>
 </body>
 </html>

@@ -1,20 +1,76 @@
-// Busca os status atualizados de uma loja
+// Dispara sempre que uma chamada retorna 401 (sessão expirada/ausente)
+function notificarSessaoExpirada() {
+    window.dispatchEvent(new CustomEvent('session-expired'));
+}
+
+async function apiFetch(url, options = {}) {
+    const response = await fetch(url, { ...options, credentials: 'same-origin' });
+    if (response.status === 401) {
+        notificarSessaoExpirada();
+    }
+    return response;
+}
+
+// --- Autenticação ---
+export async function login(nome, pin) {
+    try {
+        const response = await apiFetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nome, pin })
+        });
+        return await response.json();
+    } catch (error) {
+        return { success: false, message: 'Erro de conexão com o servidor.' };
+    }
+}
+
+export async function logout() {
+    try {
+        const response = await apiFetch('/api/logout', { method: 'POST' });
+        return await response.json();
+    } catch (error) {
+        return { success: false, message: 'Erro ao encerrar sessão.' };
+    }
+}
+
+export async function getSession() {
+    try {
+        const response = await apiFetch('/api/session');
+        if (!response.ok) return { success: false };
+        return await response.json();
+    } catch (error) {
+        return { success: false };
+    }
+}
+
+// --- Configuração de lojas/setores (filtrada pelo backend conforme o perfil) ---
+export async function fetchConfigLojas() {
+    try {
+        const response = await apiFetch('/api/config/lojas');
+        return await response.json();
+    } catch (error) {
+        return { success: false, message: 'Erro ao carregar configuração de lojas.' };
+    }
+}
+
+// --- Status das balanças ---
 export async function fetchStatusBalancas(loja) {
     try {
-        const response = await fetch(`/api/balancas/${loja}`);
+        const response = await apiFetch(`/api/balancas/${loja}`);
         return await response.json();
     } catch (error) {
         return { success: false, message: 'Erro de conexão com o servidor local.' };
     }
 }
 
-// Dispara a solicitação de carga para uma balança
-export async function enviarCargaBalanca(loja, balanca, pin) {
+// --- Forçar carga (autorização feita via sessão no backend, sem PIN aqui) ---
+export async function enviarCargaBalanca(loja, balanca) {
     try {
-        const response = await fetch('/api/carga', {
+        const response = await apiFetch('/api/carga', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ loja, balanca, pin })
+            body: JSON.stringify({ loja, balanca })
         });
         return await response.json();
     } catch (error) {

@@ -11,12 +11,86 @@ body {
     min-height: 100vh;
 }
 
+/* ============================== */
+/* TELA DE LOGIN                   */
+/* ============================== */
+.login-screen {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    width: 100%;
+    background: linear-gradient(135deg, #d32f2f 0%, #8f1f1f 100%);
+}
+
+.login-box {
+    background: #fff;
+    padding: 2.5rem 2rem;
+    border-radius: 14px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.25);
+    width: 90%;
+    max-width: 360px;
+    text-align: center;
+}
+
+.login-box h1 {
+    color: #d32f2f;
+    margin: 0 0 0.3rem 0;
+    font-size: 1.6rem;
+}
+
+.login-subtitle {
+    color: #888;
+    margin: 0 0 1.5rem 0;
+    font-size: 0.95rem;
+}
+
+.login-box label {
+    display: block;
+    text-align: left;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #555;
+    margin: 0.9rem 0 0.3rem 0;
+}
+
+.login-box input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.7rem 1rem;
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    font-size: 1rem;
+    outline: none;
+}
+
+.login-box input:focus {
+    border-color: #d32f2f;
+}
+
+.login-error {
+    margin-top: 1rem;
+    padding: 0.6rem;
+    background: #ffebee;
+    color: #d32f2f;
+    border-radius: 6px;
+    font-size: 0.9rem;
+}
+
+.btn-full {
+    width: 100%;
+    margin-top: 1.5rem;
+}
+
 /* Cabeçalho */
 header {
     background-color: #d32f2f;
     color: #fff;
     width: 100%;
-    text-align: center;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
     padding: 1.5rem 0;
     box-shadow: 0 4px 6px rgba(0,0,0,0.1);
 }
@@ -25,6 +99,47 @@ header h1 {
     margin: 0;
     font-size: 1.8rem;
     letter-spacing: 1px;
+}
+
+/* Barra do usuário logado */
+.user-bar {
+    position: absolute;
+    right: 1.5rem;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+}
+
+.user-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.2;
+    font-size: 0.85rem;
+}
+
+.user-badge strong {
+    font-size: 0.95rem;
+}
+
+.user-badge span {
+    opacity: 0.85;
+    font-size: 0.75rem;
+}
+
+.btn-logout {
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.6);
+    padding: 0.4rem 0.9rem;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.btn-logout:hover {
+    background: rgba(255,255,255,0.3);
 }
 
 main {
@@ -102,6 +217,7 @@ select {
     display: none;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
     gap: 1.5rem;
+    margin-bottom: 3rem;
 }
 
 /* Cards */
@@ -142,6 +258,14 @@ select {
 }
 .btn-forcar:hover { background: #f1f1f1; }
 
+.btn-forcar-bloqueado {
+    background: #f5f5f5;
+    color: #aaa;
+    border: 1px dashed #ccc;
+    cursor: not-allowed;
+}
+.btn-forcar-bloqueado:hover { background: #f5f5f5; }
+
 /* Modal */
 .modal-overlay {
     display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
@@ -152,10 +276,11 @@ select {
     text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
 }
 .modal-content h3 { color: #d32f2f; margin-top: 0; }
-#input-pin {
-    font-size: 2rem; text-align: center; width: 80%; padding: 0.5rem;
-    margin-bottom: 1.5rem; border: 2px solid #ccc; border-radius: 8px;
-}
-.modal-actions { display: flex; gap: 1rem; justify-content: center; }
+.modal-actions { display: flex; gap: 1rem; justify-content: center; margin-top: 1.5rem; }
 .btn-cancel { padding: 0.8rem 1.5rem; border: none; background: #eee; border-radius: 6px; cursor: pointer; font-weight: bold; }
 .btn-confirm { padding: 0.8rem 1.5rem; border: none; background: #d32f2f; color: white; border-radius: 6px; cursor: pointer; font-weight: bold; }
+
+@media (max-width: 600px) {
+    header { flex-direction: column; gap: 0.8rem; padding: 1.2rem 1rem; }
+    .user-bar { position: static; transform: none; }
+}

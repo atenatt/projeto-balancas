@@ -7,5 +7,5 @@ RUN npm install
 COPY . .
 RUN mkdir -p data
 
-EXPOSE 3000
+EXPOSE 3001
 CMD ["node", "server.js"]
