@@ -1,0 +1,161 @@
+/* Estilos Globais */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f8f9fa;
+    color: #333;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+}
+
+/* Cabeçalho */
+header {
+    background-color: #d32f2f;
+    color: #fff;
+    width: 100%;
+    text-align: center;
+    padding: 1.5rem 0;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+
+header h1 {
+    margin: 0;
+    font-size: 1.8rem;
+    letter-spacing: 1px;
+}
+
+main {
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-top: 2.5rem;
+    padding: 0 1rem;
+    box-sizing: border-box;
+}
+
+/* Seletor de Loja */
+#selector-container {
+    text-align: center;
+    width: 100%;
+    margin-bottom: 2rem;
+}
+
+label {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #d32f2f;
+    display: block;
+    margin-bottom: 1rem;
+}
+
+select {
+    appearance: none;
+    background-color: #fff;
+    border: 2px solid #d32f2f;
+    color: #d32f2f;
+    font-size: 1.2rem;
+    font-weight: bold;
+    padding: 1rem 3rem 1rem 1.5rem;
+    border-radius: 8px;
+    cursor: pointer;
+    outline: none;
+    width: 100%;
+    max-width: 400px;
+    background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23d32f2f%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1rem top 50%;
+    background-size: 0.8rem auto;
+}
+
+/* Área da Loja Selecionada */
+#active-store-header {
+    display: none;
+    width: 100%;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    border-bottom: 2px solid #eee;
+    padding-bottom: 1rem;
+}
+
+#active-store-header h2 { margin: 0; color: #d32f2f; }
+
+.btn-voltar {
+    background-color: #fff;
+    color: #d32f2f;
+    border: 1px solid #d32f2f;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+}
+.btn-voltar:hover { background-color: #d32f2f; color: #fff; }
+
+/* Grid de Balanças */
+#status-container {
+    width: 100%;
+    display: none;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 1.5rem;
+}
+
+/* Cards */
+.scale-card {
+    background-color: #fff;
+    border-radius: 12px;
+    padding: 1.5rem;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #eaeaea;
+    position: relative;
+    overflow: hidden;
+}
+
+.card-top-bar { position: absolute; top: 0; left: 0; width: 100%; height: 6px; }
+.bar-online { background-color: #2e7d32; }
+.bar-offline { background-color: #d32f2f; }
+
+.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.card-header h3 { margin: 0; font-size: 1.2rem; color: #444; }
+
+.status-indicator {
+    display: flex; align-items: center; font-size: 0.85rem; font-weight: bold; padding: 4px 10px; border-radius: 20px;
+}
+.indicator-online { background-color: #e8f5e9; color: #2e7d32; }
+.indicator-offline { background-color: #ffebee; color: #d32f2f; }
+
+.status-dot { width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.dot-online { background-color: #2e7d32; }
+.dot-offline { background-color: #d32f2f; }
+
+.card-body p { margin: 0.3rem 0; font-size: 1rem; color: #666; display: flex; align-items: center; gap: 8px; }
+
+.btn-forcar {
+    width: 100%; padding: 0.5rem; background: transparent; border: 1px solid #ccc;
+    border-radius: 6px; cursor: pointer; font-weight: 600; margin-top: 15px; transition: 0.2s;
+}
+.btn-forcar:hover { background: #f1f1f1; }
+
+/* Modal */
+.modal-overlay {
+    display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000;
+}
+.modal-content {
+    background: white; padding: 2rem; border-radius: 12px; width: 90%; max-width: 400px;
+    text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+}
+.modal-content h3 { color: #d32f2f; margin-top: 0; }
+#input-pin {
+    font-size: 2rem; text-align: center; width: 80%; padding: 0.5rem;
+    margin-bottom: 1.5rem; border: 2px solid #ccc; border-radius: 8px;
+}
+.modal-actions { display: flex; gap: 1rem; justify-content: center; }
+.btn-cancel { padding: 0.8rem 1.5rem; border: none; background: #eee; border-radius: 6px; cursor: pointer; font-weight: bold; }
+.btn-confirm { padding: 0.8rem 1.5rem; border: none; background: #d32f2f; color: white; border-radius: 6px; cursor: pointer; font-weight: bold; }

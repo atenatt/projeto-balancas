@@ -1,0 +1,10 @@
+version: '3.8'
+services:
+  app-monitor:
+    build: .
+    container_name: monitor-mgv7
+    ports:
+      - "3000:3000"
+    restart: always
+    volumes:
+      - ./data:/usr/src/app/data

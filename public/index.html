@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monitoramento de Balanças</title>
+    <!-- Link para o CSS externo -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <header>
+        <h1>Painel MGV7</h1>
+    </header>
+
+    <main>
+        <!-- Container de Seleção -->
+        <div id="selector-container">
+            <label for="storeSelect">Monitoramento por Loja</label>
+            <select id="storeSelect">
+                <option value="">-- Selecione uma Loja --</option>
+                <option value="1">Loja 1</option>
+                <option value="4">Loja 4</option>
+                <option value="5">Loja 5</option>
+                <option value="6">Loja 6</option>
+                <option value="7">Loja 7</option>
+                <option value="8">Loja 8</option>
+                <option value="9">Loja 9</option>
+            </select>
+        </div>
+
+        <!-- Cabeçalho da Loja Ativa -->
+        <div id="active-store-header">
+            <h2 id="store-title">Balanças da Loja</h2>
+            <button class="btn-voltar" id="btn-voltar">Trocar Loja</button>
+        </div>
+
+        <!-- Container dos Cards -->
+        <div id="status-container">
+            <!-- Cards serão injetados aqui via JS -->
+        </div>
+    </main>
+
+    <!-- Modal de Autorização de Carga -->
+    <div id="modal-overlay" class="modal-overlay">
+        <div class="modal-content">
+            <h3>Autorização de Carga</h3>
+            <p>Insira o PIN do supervisor para atualizar a balança <strong id="lbl-balanca"></strong> da Loja <strong id="lbl-loja"></strong>.</p>
+            
+            <input type="password" id="input-pin" maxlength="6" placeholder="****">
+            <input type="hidden" id="hidden-loja">
+            <input type="hidden" id="hidden-balanca">
+            
+            <div class="modal-actions">
+                <button id="btn-fechar-modal" class="btn-cancel">Cancelar</button>
+                <button id="btn-confirmar-carga" class="btn-confirm">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script principal carregado como módulo -->
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
