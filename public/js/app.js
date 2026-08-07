@@ -1,14 +1,18 @@
-import { fetchConfigLojas, fetchStatusBalancas, enviarCargaBalanca, verificarConexao, consultarItem } from './api.js';
+import {
+    fetchConfigLojas, fetchStatusBalancas, enviarCargaBalanca, verificarConexao, consultarItem,
+    fetchUsuarios, criarUsuario, atualizarUsuario, excluirUsuario
+} from './api.js';
 import {
     toggleView, showMessage, renderCards, popularSeletorLojas, ocultarSeletorDeLoja, esconderBotaoTrocarLoja,
     mostrarResultadoConexao, mostrarCardOpcoesEnvio, mostrarResultadoEnvio, marcarBalancaVerificada, mostrarCardItem,
-    mostrarMensagemCard
+    mostrarMensagemCard, mostrarCardUsuarios, mostrarCardUsuarioForm
 } from './ui.js';
 
 const btnConsultarProdutosToggle = document.getElementById('btn-consultar-produtos-toggle');
 const productSearch = document.getElementById('product-search');
 const inputCodProduto = document.getElementById('input-cod-produto');
 const btnConsultarProduto = document.getElementById('btn-consultar-produto');
+const btnGerenciarUsuarios = document.getElementById('btn-gerenciar-usuarios');
 
 let currentUser = null;
 let masterLojas = {};
@@ -113,10 +117,14 @@ function configurarHeaderUsuario(user) {
         // Admin: mostra o botão "Consultar Produtos" e esconde a busca direta
         btnConsultarProdutosToggle.style.display = 'inline-flex';
         productSearch.style.display = 'none';
+        // Admin: mostra o botão "Gerenciar Usuários"
+        if (btnGerenciarUsuarios) btnGerenciarUsuarios.style.display = 'inline-flex';
     } else {
-        // Não-admin: esconde o botão "Consultar Produtos" e mostra a busca diretamente
+        // Não-admin: esconde o botão "Consultar Produtos" e mostra a busca direta
         btnConsultarProdutosToggle.style.display = 'none';
         productSearch.style.display = 'flex';
+        // Não-admin: esconde o botão "Gerenciar Usuários"
+        if (btnGerenciarUsuarios) btnGerenciarUsuarios.style.display = 'none';
     }
 }
 
@@ -166,3 +174,74 @@ inputCodProduto.addEventListener('keydown', (e) => {
         executarConsultaProduto();
     }
 });
+
+// ==========================================
+// GERENCIAMENTO DE USUÁRIOS (ADMIN)
+// ==========================================
+let usuariosCache = [];
+
+// Carrega e exibe a lista de usuários
+async function carregarUsuarios() {
+    const result = await fetchUsuarios();
+    if (!result.success) {
+        mostrarMensagemCard('Erro', result.message);
+        return;
+    }
+    usuariosCache = result.usuarios || [];
+    mostrarCardUsuarios(usuariosCache, abrirFormularioEdicao, confirmarExclusao, abrirFormularioNovo);
+}
+
+// Abre o formulário para criar um novo usuário
+function abrirFormularioNovo() {
+    mostrarCardUsuarioForm(null, masterLojas, salvarUsuario, carregarUsuarios);
+}
+
+// Abre o formulário para editar um usuário existente
+function abrirFormularioEdicao(id) {
+    const usuario = usuariosCache.find(u => u.id === id);
+    if (!usuario) return;
+    mostrarCardUsuarioForm(usuario, masterLojas, salvarUsuario, carregarUsuarios);
+}
+
+// Salva (cria ou atualiza) um usuário
+async function salvarUsuario(dados) {
+    let result;
+    const usuarioEditando = usuariosCache.find(u => u.nome === dados.nome);
+
+    if (usuarioEditando) {
+        result = await atualizarUsuario(usuarioEditando.id, dados.nome, dados.pin, dados.role, dados.loja, dados.setores);
+    } else {
+        result = await criarUsuario(dados.nome, dados.pin, dados.role, dados.loja, dados.setores);
+    }
+
+    if (!result.success) {
+        mostrarMensagemCard('Erro', result.message);
+        return;
+    }
+
+    // Volta para a lista de usuários
+    carregarUsuarios();
+}
+
+// Confirma e exclui um usuário
+async function confirmarExclusao(id) {
+    const usuario = usuariosCache.find(u => u.id === id);
+    if (!usuario) return;
+
+    if (!confirm(`Excluir o usuário "${usuario.nome}"? Esta ação não pode ser desfeita.`)) return;
+
+    const result = await excluirUsuario(id);
+    if (!result.success) {
+        mostrarMensagemCard('Erro', result.message);
+        return;
+    }
+
+    carregarUsuarios();
+}
+
+// Event listener: abrir tela de gerenciamento de usuários
+if (btnGerenciarUsuarios) {
+    btnGerenciarUsuarios.addEventListener('click', () => {
+        carregarUsuarios();
+    });
+}

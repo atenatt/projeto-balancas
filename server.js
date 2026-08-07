@@ -520,6 +520,145 @@ app.post('/api/carga', requireAuth, async (req, res) => {
     }
 });
 
+// ==========================================
+// ROTAS: GERENCIAMENTO DE USUÁRIOS (ADMIN)
+// ==========================================
+// Middleware: exige que o usuário seja admin
+function requireAdmin(req, res, next) {
+    if (req.session && req.session.user && req.session.user.role === 'admin') return next();
+    return res.status(403).json({ success: false, message: 'Acesso restrito a administradores.' });
+}
+
+// Lista todos os usuários
+app.get('/api/usuarios', requireAuth, requireAdmin, (req, res) => {
+    db.all("SELECT id, nome, role, loja, setores FROM usuarios ORDER BY nome", (err, rows) => {
+        if (err) {
+            console.error('[ERRO] Listando usuários:', err.message);
+            return res.status(500).json({ success: false, message: 'Erro ao listar usuários.' });
+        }
+        const usuarios = rows.map(r => ({
+            id: r.id,
+            nome: r.nome,
+            role: r.role,
+            loja: r.loja || null,
+            setores: r.setores ? r.setores.split(',') : []
+        }));
+        res.json({ success: true, usuarios });
+    });
+});
+
+// Cria um novo usuário
+app.post('/api/usuarios', requireAuth, requireAdmin, (req, res) => {
+    const { nome, pin, role, loja, setores } = req.body;
+    const user = req.session.user;
+
+    if (!nome || !pin || !role) {
+        return res.status(400).json({ success: false, message: 'Nome, PIN e role são obrigatórios.' });
+    }
+
+    const rolesValidos = ['admin', 'gerente', 'supervisor'];
+    if (!rolesValidos.includes(role)) {
+        return res.status(400).json({ success: false, message: 'Role inválido.' });
+    }
+
+    const pinHash = bcrypt.hashSync(String(pin), 10);
+    const setoresStr = setores && setores.length > 0 ? setores.join(',') : null;
+
+    db.run(
+        "INSERT INTO usuarios (nome, pin_hash, role, loja, setores) VALUES (?, ?, ?, ?, ?)",
+        [nome.trim(), pinHash, role, loja ? String(loja) : null, setoresStr],
+        function (err) {
+            if (err) {
+                if (err.code === 'SQLITE_CONSTRAINT') {
+                    return res.status(409).json({ success: false, message: 'Usuário já existe.' });
+                }
+                console.error('[ERRO] Criando usuário:', err.message);
+                return res.status(500).json({ success: false, message: 'Erro ao criar usuário.' });
+            }
+            console.log(`[INFO] Usuário "${nome}" (${role}) criado por ${user.nome}.`);
+            res.json({ success: true, message: `Usuário "${nome}" criado com sucesso.` });
+        }
+    );
+});
+
+// Atualiza um usuário existente
+app.put('/api/usuarios/:id', requireAuth, requireAdmin, (req, res) => {
+    const { id } = req.params;
+    const { nome, pin, role, loja, setores } = req.body;
+    const user = req.session.user;
+
+    if (!nome || !role) {
+        return res.status(400).json({ success: false, message: 'Nome e role são obrigatórios.' });
+    }
+
+    const rolesValidos = ['admin', 'gerente', 'supervisor'];
+    if (!rolesValidos.includes(role)) {
+        return res.status(400).json({ success: false, message: 'Role inválido.' });
+    }
+
+    const setoresStr = setores && setores.length > 0 ? setores.join(',') : null;
+
+    // Se PIN for informado, atualiza o hash; caso contrário mantém o existente
+    if (pin) {
+        const pinHash = bcrypt.hashSync(String(pin), 10);
+        db.run(
+            "UPDATE usuarios SET nome = ?, pin_hash = ?, role = ?, loja = ?, setores = ? WHERE id = ?",
+            [nome.trim(), pinHash, role, loja ? String(loja) : null, setoresStr, id],
+            function (err) {
+                if (err) {
+                    if (err.code === 'SQLITE_CONSTRAINT') {
+                        return res.status(409).json({ success: false, message: 'Já existe outro usuário com este nome.' });
+                    }
+                    console.error('[ERRO] Atualizando usuário:', err.message);
+                    return res.status(500).json({ success: false, message: 'Erro ao atualizar usuário.' });
+                }
+                if (this.changes === 0) {
+                    return res.status(404).json({ success: false, message: 'Usuário não encontrado.' });
+                }
+                console.log(`[INFO] Usuário "${nome}" (id ${id}) atualizado por ${user.nome}.`);
+                res.json({ success: true, message: `Usuário "${nome}" atualizado com sucesso.` });
+            }
+        );
+    } else {
+        db.run(
+            "UPDATE usuarios SET nome = ?, role = ?, loja = ?, setores = ? WHERE id = ?",
+            [nome.trim(), role, loja ? String(loja) : null, setoresStr, id],
+            function (err) {
+                if (err) {
+                    if (err.code === 'SQLITE_CONSTRAINT') {
+                        return res.status(409).json({ success: false, message: 'Já existe outro usuário com este nome.' });
+                    }
+                    console.error('[ERRO] Atualizando usuário:', err.message);
+                    return res.status(500).json({ success: false, message: 'Erro ao atualizar usuário.' });
+                }
+                if (this.changes === 0) {
+                    return res.status(404).json({ success: false, message: 'Usuário não encontrado.' });
+                }
+                console.log(`[INFO] Usuário "${nome}" (id ${id}) atualizado por ${user.nome}.`);
+                res.json({ success: true, message: `Usuário "${nome}" atualizado com sucesso.` });
+            }
+        );
+    }
+});
+
+// Exclui um usuário
+app.delete('/api/usuarios/:id', requireAuth, requireAdmin, (req, res) => {
+    const { id } = req.params;
+    const user = req.session.user;
+
+    db.run("DELETE FROM usuarios WHERE id = ?", [id], function (err) {
+        if (err) {
+            console.error('[ERRO] Excluindo usuário:', err.message);
+            return res.status(500).json({ success: false, message: 'Erro ao excluir usuário.' });
+        }
+        if (this.changes === 0) {
+            return res.status(404).json({ success: false, message: 'Usuário não encontrado.' });
+        }
+        console.log(`[INFO] Usuário (id ${id}) excluído por ${user.nome}.`);
+        res.json({ success: true, message: 'Usuário excluído com sucesso.' });
+    });
+});
+
 app.listen(PORT, () => {
     console.log(`Servidor rodando na porta ${PORT}`);
 });

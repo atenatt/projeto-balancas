@@ -321,6 +321,160 @@ function restaurarHeader() {
 }
 
 // ==========================================
+// CARD DE GERENCIAMENTO DE USUÁRIOS (ADMIN)
+// ==========================================
+export function mostrarCardUsuarios(usuarios, onEditar, onExcluir, onNovo) {
+    // Remove cards anteriores
+    document.querySelectorAll('.result-card, .charge-card, .item-card, .user-card').forEach(el => el.remove());
+
+    // Esconde o header e a navegação de lojas
+    const header = document.querySelector('header');
+    const storeNav = document.getElementById('store-nav');
+    if (header) header.style.display = 'none';
+    if (storeNav) storeNav.style.display = 'none';
+
+    const card = document.createElement('div');
+    card.className = 'user-card';
+
+    const roleLabels = { admin: 'Admin', gerente: 'Gerente', supervisor: 'Supervisor' };
+
+    card.innerHTML = `
+        <div class="user-header">
+            <h3>👤 Gerenciar Usuários</h3>
+            <button class="btn-user-novo" title="Novo Usuário">➕ Novo Usuário</button>
+        </div>
+        <div class="user-list">
+            ${usuarios.map(u => `
+                <div class="user-row">
+                    <div class="user-info">
+                        <strong>${u.nome}</strong>
+                        <span class="user-role ${u.role}">${roleLabels[u.role] || u.role}</span>
+                        ${u.loja ? `<span class="user-loja">Loja ${u.loja}</span>` : '<span class="user-loja">Todas as lojas</span>'}
+                        ${u.setores && u.setores.length > 0 ? `<span class="user-setores">${u.setores.join(', ')}</span>` : ''}
+                    </div>
+                    <div class="user-actions">
+                        <button class="btn-user-edit" data-id="${u.id}" title="Editar">✏️</button>
+                        <button class="btn-user-delete" data-id="${u.id}" title="Excluir">🗑️</button>
+                    </div>
+                </div>
+            `).join('')}
+        </div>
+    `;
+
+    DOM.statusContainer.innerHTML = '';
+    DOM.statusContainer.appendChild(card);
+
+    // Botão Novo Usuário
+    card.querySelector('.btn-user-novo').addEventListener('click', () => onNovo());
+
+    // Botões de editar
+    card.querySelectorAll('.btn-user-edit').forEach(btn => {
+        btn.addEventListener('click', () => onEditar(parseInt(btn.dataset.id)));
+    });
+
+    // Botões de excluir
+    card.querySelectorAll('.btn-user-delete').forEach(btn => {
+        btn.addEventListener('click', () => onExcluir(parseInt(btn.dataset.id)));
+    });
+}
+
+// Formulário para criar ou editar um usuário
+export function mostrarCardUsuarioForm(usuario, lojas, onSalvar, onVoltar) {
+    // Remove cards anteriores
+    document.querySelectorAll('.result-card, .charge-card, .item-card, .user-card').forEach(el => el.remove());
+
+    const isEdicao = usuario && usuario.id;
+    const titulo = isEdicao ? 'Editar Usuário' : 'Novo Usuário';
+
+    const lojasOptions = Object.keys(lojas).map(l => {
+        const selected = usuario && usuario.loja && String(usuario.loja) === l ? 'selected' : '';
+        return `<option value="${l}" ${selected}>Loja ${l}</option>`;
+    }).join('');
+
+    const roleOptions = ['admin', 'gerente', 'supervisor'].map(r => {
+        const selected = usuario && usuario.role === r ? 'selected' : '';
+        return `<option value="${r}" ${selected}>${r === 'admin' ? 'Admin' : r === 'gerente' ? 'Gerente' : 'Supervisor'}</option>`;
+    }).join('');
+
+    const setoresDisponiveis = ['Açougue', 'Frios', 'Rotisseria', 'Hortifruti'];
+    const setoresUsuario = usuario && usuario.setores ? usuario.setores : [];
+    const setoresCheckboxes = setoresDisponiveis.map(s => {
+        const checked = setoresUsuario.includes(s) ? 'checked' : '';
+        return `<label class="user-setor-check"><input type="checkbox" name="setor" value="${s}" ${checked}> ${s}</label>`;
+    }).join('');
+
+    const card = document.createElement('div');
+    card.className = 'user-card';
+
+    card.innerHTML = `
+        <div class="user-header">
+            <h3>${titulo}</h3>
+            <button class="charge-close" title="Fechar">✕</button>
+        </div>
+        <form id="user-form" class="user-form" autocomplete="off">
+            <div class="user-form-group">
+                <label for="user-nome">Nome *</label>
+                <input type="text" id="user-nome" name="nome" value="${usuario ? usuario.nome : ''}" required autocomplete="off">
+            </div>
+            <div class="user-form-group">
+                <label for="user-pin">PIN *</label>
+                <input type="password" id="user-pin" name="pin" placeholder="${isEdicao ? 'Deixe em branco para manter' : ''}" autocomplete="new-password">
+            </div>
+            <div class="user-form-group">
+                <label for="user-role">Role *</label>
+                <select id="user-role" name="role" required>
+                    ${roleOptions}
+                </select>
+            </div>
+            <div class="user-form-group">
+                <label for="user-loja">Loja</label>
+                <select id="user-loja" name="loja">
+                    <option value="">Todas as lojas</option>
+                    ${lojasOptions}
+                </select>
+            </div>
+            <div class="user-form-group">
+                <label>Setores (para Supervisor)</label>
+                <div class="user-setores-check">${setoresCheckboxes}</div>
+            </div>
+            <div class="user-form-actions">
+                <button type="submit" class="btn-user-salvar">💾 Salvar</button>
+                <button type="button" class="btn-user-cancelar">🏠 Cancelar</button>
+            </div>
+        </form>
+    `;
+
+    DOM.statusContainer.innerHTML = '';
+    DOM.statusContainer.appendChild(card);
+
+    // Fecha o card (volta à lista)
+    const fecharCard = () => {
+        restaurarHeader();
+        onVoltar();
+    };
+
+    card.querySelector('.charge-close').addEventListener('click', fecharCard);
+    card.querySelector('.btn-user-cancelar').addEventListener('click', fecharCard);
+
+    // Submissão do formulário
+    card.querySelector('#user-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+        const setoresSelecionados = Array.from(e.target.querySelectorAll('input[name="setor"]:checked')).map(cb => cb.value);
+
+        const dados = {
+            nome: formData.get('nome').trim(),
+            pin: formData.get('pin'),
+            role: formData.get('role'),
+            loja: formData.get('loja') || null,
+            setores: setoresSelecionados.length > 0 ? setoresSelecionados : null
+        };
+
+        onSalvar(dados);
+    });
+}
+
+// ==========================================
 // CARD DE RESULTADO DO ENVIO DE CARGA
 // ==========================================
 export function mostrarResultadoEnvio(resultado, balancaId, onVoltar) {

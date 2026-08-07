@@ -101,3 +101,50 @@ export async function consultarItem(loja, codItem) {
         return { success: false, message: 'Erro ao comunicar com o servidor.' };
     }
 }
+
+// --- Gerenciamento de usuários (admin) ---
+export async function fetchUsuarios() {
+    try {
+        const response = await apiFetch('/api/usuarios');
+        return await response.json();
+    } catch (error) {
+        return { success: false, message: 'Erro ao listar usuários.' };
+    }
+}
+
+export async function criarUsuario(nome, pin, role, loja, setores) {
+    try {
+        const response = await apiFetch('/api/usuarios', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nome, pin, role, loja, setores })
+        });
+        return await response.json();
+    } catch (error) {
+        return { success: false, message: 'Erro ao comunicar com o servidor.' };
+    }
+}
+
+export async function atualizarUsuario(id, nome, pin, role, loja, setores) {
+    try {
+        const response = await apiFetch(`/api/usuarios/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nome, pin, role, loja, setores })
+        });
+        return await response.json();
+    } catch (error) {
+        return { success: false, message: 'Erro ao comunicar com o servidor.' };
+    }
+}
+
+export async function excluirUsuario(id) {
+    try {
+        const response = await apiFetch(`/api/usuarios/${id}`, {
+            method: 'DELETE'
+        });
+        return await response.json();
+    } catch (error) {
+        return { success: false, message: 'Erro ao comunicar com o servidor.' };
+    }
+}
