@@ -102,7 +102,7 @@ body {
 /* CABEÇALHO (clean)                          */
 /* ========================================== */
 header {
-    background: #ffffff;
+    background: transparent;
     color: #333;
     width: 100%;
     display: flex;
@@ -123,13 +123,6 @@ header {
 
 .header-logo {
     font-size: 1.5rem;
-}
-
-.header-title h1 {
-    margin: 0;
-    font-size: 1.3rem;
-    font-weight: 700;
-    color: #d32f2f;
 }
 
 .header-right {
@@ -319,7 +312,9 @@ main {
 .bar-offline { background-color: #d32f2f; }
 
 .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem; gap: 0.4rem; }
-.card-header h3 { margin: 0; font-size: 0.85rem; color: #d32f2f; }
+.card-header h3 { margin: 0; font-size: 0.85rem; color: #666; }
+.card-header h3.online { color: #2e7d32; }
+.card-header h3.offline { color: #d32f2f; }
 
 .status-indicator {
     display: flex; align-items: center; font-size: 0.7rem; font-weight: 600; padding: 3px 8px; border-radius: 20px;
@@ -341,10 +336,13 @@ main {
 }
 
 .btn-verificar-conexao {
-    width: 100%; padding: 0.35rem; background: transparent; border: 1px solid #d32f2f;
-    color: #d32f2f; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.8rem; transition: 0.2s;
+    width: 100%; padding: 0.35rem; background: transparent; border: 1px solid #666;
+    color: #666; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.8rem; transition: 0.2s;
 }
-.btn-verificar-conexao:hover { background: #ffebee; }
+.btn-verificar-conexao.online { border-color: #2e7d32; color: #2e7d32; }
+.btn-verificar-conexao.online:hover { background: #e8f5e9; }
+.btn-verificar-conexao.offline { border-color: #d32f2f; color: #d32f2f; }
+.btn-verificar-conexao.offline:hover { background: #ffebee; }
 .btn-verificar-conexao:disabled {
     background: #fafafa;
     color: #aaa;
@@ -575,6 +573,11 @@ main {
     max-width: 800px;
     margin-left: auto;
     margin-right: auto;
+}
+
+.item-card .btn-resultado-voltar {
+    display: block;
+    margin: 1rem auto 0 auto;
 }
 
 .item-header {

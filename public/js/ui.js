@@ -126,10 +126,12 @@ export function renderCards(balancasConfig, arrayBalancasMGV, lojaSelecionada, o
         const card = document.createElement('div');
         card.className = 'scale-card';
 
+        const statusClasse = codigoEstado === 1 ? 'online' : 'offline';
+
         card.innerHTML = `
             <div class="card-top-bar ${statusInfo.classeCard}"></div>
             <div class="card-header">
-                <h3>Balança ${balancaConfig.id}</h3>
+                <h3 class="${statusClasse}">Balança ${balancaConfig.id}</h3>
                 <div class="status-indicator ${statusInfo.classeInd}">
                     <span class="status-dot ${statusInfo.classeDot}"></span>
                     ${statusInfo.texto}
@@ -140,7 +142,7 @@ export function renderCards(balancasConfig, arrayBalancasMGV, lojaSelecionada, o
                 ${dadosAPI ? `<small style="color:#888; display:block; margin-bottom: 10px;">IP: ${ipBalanca || 'N/A'}</small>` : ''}
 
                 <div class="card-actions">
-                    <button class="btn-verificar-conexao" data-ip="${ipBalanca || ''}" ${ipBalanca ? '' : 'disabled title="IP não disponível"'}>
+                    <button class="btn-verificar-conexao ${statusClasse}" data-ip="${ipBalanca || ''}" ${ipBalanca ? '' : 'disabled title="IP não disponível"'}>
                         📡 Verificar Conexão
                     </button>
                 </div>
@@ -215,6 +217,12 @@ export function mostrarCardItem(item, onVoltar) {
     // Remove cards de resultado/opções anteriores
     document.querySelectorAll('.result-card, .charge-card, .item-card').forEach(el => el.remove());
 
+    // Esconde o header e a navegação de lojas ao abrir o card de item
+    const header = document.querySelector('header');
+    const storeNav = document.getElementById('store-nav');
+    if (header) header.style.display = 'none';
+    if (storeNav) storeNav.style.display = 'none';
+
     // Formata preço (ex: 37.9000 -> R$ 37,90)
     function formatarPreco(valor) {
         if (valor === null || valor === undefined) return '—';
@@ -273,11 +281,25 @@ export function mostrarCardItem(item, onVoltar) {
         <button class="btn-resultado-voltar">🏠 Voltar</button>
     `;
 
-    card.querySelector('.charge-close').addEventListener('click', () => onVoltar());
-    card.querySelector('.btn-resultado-voltar').addEventListener('click', () => onVoltar());
+    card.querySelector('.charge-close').addEventListener('click', () => {
+        restaurarHeader();
+        onVoltar();
+    });
+    card.querySelector('.btn-resultado-voltar').addEventListener('click', () => {
+        restaurarHeader();
+        onVoltar();
+    });
 
     DOM.statusContainer.innerHTML = '';
     DOM.statusContainer.appendChild(card);
+}
+
+// Restaura o header e a navegação de lojas ao sair do card de item
+function restaurarHeader() {
+    const header = document.querySelector('header');
+    const storeNav = document.getElementById('store-nav');
+    if (header) header.style.display = '';
+    if (storeNav) storeNav.style.display = '';
 }
 
 // ==========================================
