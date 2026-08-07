@@ -91,3 +91,13 @@ export async function verificarConexao(ip, loja, balanca) {
         return { success: false, conectado: false, message: 'Erro ao comunicar com o servidor.' };
     }
 }
+
+// --- Consultar item/produto ---
+export async function consultarItem(loja, codItem) {
+    try {
+        const response = await apiFetch(`/api/consulta-item/${loja}/${codItem}`);
+        return await response.json();
+    } catch (error) {
+        return { success: false, message: 'Erro ao comunicar com o servidor.' };
+    }
+}

@@ -1,8 +1,13 @@
-import { fetchConfigLojas, fetchStatusBalancas, enviarCargaBalanca, verificarConexao } from './api.js';
+import { fetchConfigLojas, fetchStatusBalancas, enviarCargaBalanca, verificarConexao, consultarItem } from './api.js';
 import {
     toggleView, showMessage, renderCards, popularSeletorLojas, ocultarSeletorDeLoja, esconderBotaoTrocarLoja,
-    mostrarResultadoConexao, mostrarCardOpcoesEnvio, mostrarResultadoEnvio, marcarBalancaVerificada
+    mostrarResultadoConexao, mostrarCardOpcoesEnvio, mostrarResultadoEnvio, marcarBalancaVerificada, mostrarCardItem
 } from './ui.js';
+
+const btnConsultarProdutosToggle = document.getElementById('btn-consultar-produtos-toggle');
+const productSearch = document.getElementById('product-search');
+const inputCodProduto = document.getElementById('input-cod-produto');
+const btnConsultarProduto = document.getElementById('btn-consultar-produto');
 
 let currentUser = null;
 let masterLojas = {};
@@ -88,3 +93,60 @@ export async function initApp(user) {
         if (primeiroBotao) primeiroBotao.click();
     }
 }
+
+// ==========================================
+// CONSULTA DE PRODUTOS
+// ==========================================
+// Determina a loja usada na consulta (loja do usuário ou loja atual selecionada)
+function lojaParaConsulta() {
+    if (currentUser.role === 'admin' && lojaAtual) return lojaAtual;
+    if (currentUser.loja) return currentUser.loja;
+    return lojaAtual;
+}
+
+// Alterna a visibilidade do campo de busca de produto
+btnConsultarProdutosToggle.addEventListener('click', () => {
+    const visivel = productSearch.style.display === 'flex';
+    productSearch.style.display = visivel ? 'none' : 'flex';
+    if (!visivel) {
+        inputCodProduto.focus();
+    }
+});
+
+// Executa a consulta de produto
+async function executarConsultaProduto() {
+    const codItem = inputCodProduto.value.trim();
+    if (!codItem) {
+        alert('Digite o código do produto.');
+        return;
+    }
+
+    const loja = lojaParaConsulta();
+    if (!loja) {
+        showMessage('<h3 style="color:red">Selecione uma loja antes de consultar produtos.</h3>');
+        return;
+    }
+
+    showMessage('<h3>Consultando produto...</h3>');
+    const result = await consultarItem(loja, codItem);
+
+    if (!result.success) {
+        mostrarResultadoEnvio(result, codItem, async () => {
+            await carregarLoja(lojaAtual);
+        });
+        return;
+    }
+
+    mostrarCardItem(result.item, async () => {
+        await carregarLoja(lojaAtual);
+    });
+}
+
+btnConsultarProduto.addEventListener('click', executarConsultaProduto);
+
+// Permite buscar apertando Enter no campo
+inputCodProduto.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+        executarConsultaProduto();
+    }
+});

@@ -342,9 +342,9 @@ app.post('/api/ping', requireAuth, (req, res) => {
 
     console.log(`[INFO] Ping solicitado por ${user.nome} para o IP ${ip}`);
 
-    // Executa o ping (1 pacote, timeout de 3 segundos)
-    // No Linux (container Alpine), usa -c 1 -W 3
-    exec(`ping -c 1 -W 3 ${ip}`, (error, stdout, stderr) => {
+    // Executa o ping (1 pacote, timeout de 5 segundos)
+    // No Linux (container Alpine), usa -c 1 -W 5
+    exec(`ping -c 1 -W 5 ${ip}`, (error, stdout, stderr) => {
         if (error) {
             console.log(`[INFO] Ping para ${ip} falhou: ${error.message}`);
 
@@ -392,6 +392,51 @@ app.post('/api/ping', requireAuth, (req, res) => {
             message: `Comunicação OK com ${ip}${tempoMs ? ` (${tempoMs} ms)` : ''}.` 
         });
     });
+});
+
+// ==========================================
+// ROTA: CONSULTAR ITEM / PRODUTO
+// ==========================================
+app.get('/api/consulta-item/:loja/:codItem', requireAuth, async (req, res) => {
+    const loja = req.params.loja;
+    const codItem = req.params.codItem;
+    const user = req.session.user;
+
+    // Verifica se o usuário tem acesso à loja consultada
+    if (user.role !== 'admin' && String(user.loja) !== String(loja)) {
+        return res.status(403).json({ success: false, message: 'Você não tem acesso a esta loja.' });
+    }
+
+    try {
+        // Formata a loja com 2 dígitos (ex: 4 -> "04")
+        const lojaFormatada = String(loja).padStart(2, '0');
+        const url = `${MGV_API_URL}/ConsultaItem?palavraChave=${PALAVRA_CHAVE}&loja=${lojaFormatada}&codItem=${codItem}`;
+        console.log(`[INFO] Consulta de item ${codItem} na loja ${lojaFormatada} por ${user.nome}: ${url}`);
+
+        const response = await fetch(url, { method: 'GET', headers: authHeaders });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+        const data = await response.json();
+
+        // Se o item não existe, a API retorna ConsultaItemResult=null e sem "item"
+        if (!data.item) {
+            return res.json({ success: false, message: `Item ${codItem} não encontrado na loja ${loja}.` });
+        }
+
+        // Registra log da consulta de item
+        db.run(
+            `INSERT INTO logs_acoes (usuario, role, acao, detalhes) VALUES (?, ?, 'consultar_item', ?)`,
+            [user.nome, user.role, `Consulta item ${codItem} - loja ${lojaFormatada} - ${data.item.Descritivo1aLinha || ''}`],
+            (err) => {
+                if (err) console.error('[ERRO] Falha ao registrar log de ação:', err.message);
+            }
+        );
+
+        res.json({ success: true, item: data.item });
+    } catch (error) {
+        console.error(`[ERRO] Falha na consulta de item: ${error.message}`);
+        res.status(500).json({ success: false, message: `Erro de conexão com o MGV7: ${error.message}` });
+    }
 });
 
 // ==========================================

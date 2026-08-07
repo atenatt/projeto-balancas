@@ -209,6 +209,78 @@ export function mostrarResultadoConexao(resultado, balancaId, setor, onEnviarCar
 }
 
 // ==========================================
+// CARD DE CONSULTA DE PRODUTO / ITEM
+// ==========================================
+export function mostrarCardItem(item, onVoltar) {
+    // Remove cards de resultado/opções anteriores
+    document.querySelectorAll('.result-card, .charge-card, .item-card').forEach(el => el.remove());
+
+    // Formata preço (ex: 37.9000 -> R$ 37,90)
+    function formatarPreco(valor) {
+        if (valor === null || valor === undefined) return '—';
+        return 'R$ ' + Number(valor).toFixed(2).replace('.', ',');
+    }
+
+    const temValidade = item.AtivaImprDataValidade || item.AtivaImprDataEmbalagem;
+    const temNutricional = item.CodInfoNutricional !== null && item.CodInfoNutricional !== undefined;
+    const temInfoExtra = item.CodInfoExtra !== null && item.CodInfoExtra !== undefined;
+
+    const card = document.createElement('div');
+    card.className = 'item-card';
+
+    card.innerHTML = `
+        <div class="item-header">
+            <button class="charge-close" title="Fechar">✕</button>
+            <h3>${item.Descritivo1aLinha || 'Item sem nome'}</h3>
+            <p class="item-codigo">Código: <strong>${item.Codigo}</strong></p>
+        </div>
+
+        <div class="item-body">
+            <div class="item-preco-principal">
+                <span class="item-preco-label">Preço</span>
+                <span class="item-preco-valor">${formatarPreco(item.Preco)}</span>
+            </div>
+
+            <div class="item-grid">
+                <div class="item-info">
+                    <span class="item-info-label">💰 Preço Promocional</span>
+                    <span class="item-info-valor">${formatarPreco(item.PrecoPromocional)}</span>
+                </div>
+                <div class="item-info">
+                    <span class="item-info-label">📅 Validade</span>
+                    <span class="item-info-valor">${temValidade ? `Sim (${item.DiasValidade} dias)` : 'Não'}</span>
+                </div>
+                <div class="item-info">
+                    <span class="item-info-label">🍎 Nutricional</span>
+                    <span class="item-info-valor">${temNutricional ? '✅ Cadastrado' : '❌ Não cadastrado'}</span>
+                </div>
+                <div class="item-info">
+                    <span class="item-info-label">ℹ️ Info Extra</span>
+                    <span class="item-info-valor">${temInfoExtra ? '✅ Cadastrado' : '❌ Não cadastrado'}</span>
+                </div>
+            </div>
+
+            ${item.ListaDeBalancaAssociadas && item.ListaDeBalancaAssociadas.length > 0 ? `
+                <div class="item-balancas">
+                    <span class="item-info-label">⚖️ Balanças associadas:</span>
+                    <div class="item-balancas-list">
+                        ${item.ListaDeBalancaAssociadas.map(b => `<span class="item-balanca-chip">Balança ${b}</span>`).join('')}
+                    </div>
+                </div>
+            ` : ''}
+        </div>
+
+        <button class="btn-resultado-voltar">🏠 Voltar</button>
+    `;
+
+    card.querySelector('.charge-close').addEventListener('click', () => onVoltar());
+    card.querySelector('.btn-resultado-voltar').addEventListener('click', () => onVoltar());
+
+    DOM.statusContainer.innerHTML = '';
+    DOM.statusContainer.appendChild(card);
+}
+
+// ==========================================
 // CARD DE RESULTADO DO ENVIO DE CARGA
 // ==========================================
 export function mostrarResultadoEnvio(resultado, balancaId, onVoltar) {
