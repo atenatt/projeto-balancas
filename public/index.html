@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Monitoramento de Balanças</title>
+    <title>Painel Balanças</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -13,16 +13,15 @@
     <!-- ============================== -->
     <div id="login-screen" class="login-screen">
         <div class="login-box">
-            <div class="login-logo">⚖️</div>
-            <h1>Painel MGV7</h1>
+            <h1>Painel Balanças</h1>
             <p class="login-subtitle">Acesse com seu usuário e PIN</p>
 
             <form id="login-form" method="post" action="/api/login" autocomplete="off">
                 <label for="input-nome">Usuário</label>
-                <input type="text" id="input-nome" name="nome" placeholder="Seu nome" required>
+                <input type="text" id="input-nome" name="nome" placeholder="Seu nome" required autocomplete="off">
 
                 <label for="input-login-pin">PIN</label>
-                <input type="password" id="input-login-pin" name="pin" maxlength="8" placeholder="****" inputmode="numeric" required>
+                <input type="password" id="input-login-pin" name="pin" maxlength="8" placeholder="****" inputmode="numeric" required autocomplete="new-password">
 
                 <div id="login-error" class="login-error" style="display:none;"></div>
 
@@ -61,6 +60,10 @@
                 <!-- Cards injetados via JS -->
             </div>
         </main>
+
+        <footer class="app-footer">
+            <span>Desenvolvido por Suporte T.I</span>
+        </footer>
     </div>
 
     <script type="module" src="js/login.js"></script>

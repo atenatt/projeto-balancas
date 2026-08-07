@@ -1,7 +1,8 @@
 import { fetchConfigLojas, fetchStatusBalancas, enviarCargaBalanca, verificarConexao, consultarItem } from './api.js';
 import {
     toggleView, showMessage, renderCards, popularSeletorLojas, ocultarSeletorDeLoja, esconderBotaoTrocarLoja,
-    mostrarResultadoConexao, mostrarCardOpcoesEnvio, mostrarResultadoEnvio, marcarBalancaVerificada, mostrarCardItem
+    mostrarResultadoConexao, mostrarCardOpcoesEnvio, mostrarResultadoEnvio, marcarBalancaVerificada, mostrarCardItem,
+    mostrarMensagemCard
 } from './ui.js';
 
 const btnConsultarProdutosToggle = document.getElementById('btn-consultar-produtos-toggle');
@@ -33,7 +34,7 @@ async function carregarLoja(lojaSelecionada) {
     const result = await fetchStatusBalancas(lojaSelecionada);
 
     if (!result.success) {
-        showMessage(`<h3 style="color:red">${result.message}</h3>`);
+        mostrarMensagemCard('Erro de Conexão', result.message);
         return;
     }
 
@@ -64,11 +65,13 @@ export async function initApp(user) {
     const configResult = await fetchConfigLojas();
 
     if (!configResult.success) {
-        showMessage(`<h3 style="color:red">Não foi possível carregar a configuração de lojas.</h3>`);
+        mostrarMensagemCard('Erro de Configuração', 'Não foi possível carregar a configuração de lojas.');
         return;
     }
 
     masterLojas = configResult.lojas || {};
+
+    configurarHeaderUsuario(user);
 
     if (user.role === 'supervisor' || user.role === 'gerente') {
         ocultarSeletorDeLoja();
@@ -77,7 +80,7 @@ export async function initApp(user) {
         if (lojaFixa) {
             await carregarLoja(lojaFixa);
         } else {
-            showMessage('<h3 style="color:red">Seu usuário não tem uma loja configurada. Fale com a TI.</h3>');
+            mostrarMensagemCard('Acesso Restrito', 'Seu usuário não tem uma loja configurada. Fale com a TI.');
         }
         return;
     }
@@ -104,7 +107,20 @@ function lojaParaConsulta() {
     return lojaAtual;
 }
 
-// Alterna a visibilidade do campo de busca de produto
+// Configura a visibilidade do header conforme o perfil do usuário
+function configurarHeaderUsuario(user) {
+    if (user.role === 'admin') {
+        // Admin: mostra o botão "Consultar Produtos" e esconde a busca direta
+        btnConsultarProdutosToggle.style.display = 'inline-flex';
+        productSearch.style.display = 'none';
+    } else {
+        // Não-admin: esconde o botão "Consultar Produtos" e mostra a busca diretamente
+        btnConsultarProdutosToggle.style.display = 'none';
+        productSearch.style.display = 'flex';
+    }
+}
+
+// Alterna a visibilidade do campo de busca de produto (apenas para admin)
 btnConsultarProdutosToggle.addEventListener('click', () => {
     const visivel = productSearch.style.display === 'flex';
     productSearch.style.display = visivel ? 'none' : 'flex';
@@ -123,7 +139,7 @@ async function executarConsultaProduto() {
 
     const loja = lojaParaConsulta();
     if (!loja) {
-        showMessage('<h3 style="color:red">Selecione uma loja antes de consultar produtos.</h3>');
+        mostrarMensagemCard('Acesso Restrito', 'Selecione uma loja antes de consultar produtos.');
         return;
     }
 

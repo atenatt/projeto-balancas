@@ -100,6 +100,24 @@ export function showMessage(htmlMessage) {
     DOM.statusContainer.innerHTML = htmlMessage;
 }
 
+// Exibe uma mensagem em formato de card padronizado
+export function mostrarMensagemCard(titulo, mensagem, tipo = 'error') {
+    DOM.statusContainer.innerHTML = '';
+
+    const card = document.createElement('div');
+    card.className = `result-card ${tipo === 'success' ? 'result-success' : 'result-error'}`;
+
+    const icone = tipo === 'success' ? 'ℹ️' : '⚠️';
+
+    card.innerHTML = `
+        <div class="result-icon">${icone}</div>
+        <h4>${titulo}</h4>
+        <p>${mensagem}</p>
+    `;
+
+    DOM.statusContainer.appendChild(card);
+}
+
 // Regras visuais do MGV
 function interpretarStatus(codigoEstado) {
     switch (codigoEstado) {

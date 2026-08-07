@@ -98,6 +98,21 @@ body {
     margin-top: 1.5rem;
 }
 
+.btn-confirm {
+    background: #d32f2f;
+    color: #fff;
+    border: none;
+    padding: 0.7rem 1.5rem;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.btn-confirm:hover {
+    background: #b71c1c;
+}
+
 /* ========================================== */
 /* CABEÇALHO (clean)                          */
 /* ========================================== */
@@ -686,4 +701,17 @@ main {
     .item-grid {
         grid-template-columns: repeat(1, 1fr);
     }
+}
+
+/* ========================================== */
+/* FOOTER                                     */
+/* ========================================== */
+.app-footer {
+    width: 100%;
+    text-align: center;
+    padding: 0.8rem 0;
+    color: #999;
+    font-size: 0.8rem;
+    border-top: 1px solid #eee;
+    margin-top: auto;
 }
