@@ -8,18 +8,25 @@ const DOM = {
     inputLoginPin: document.getElementById('input-login-pin'),
     loginError: document.getElementById('login-error'),
     btnLogin: document.getElementById('btn-login'),
-    userBadge: document.getElementById('user-badge'),
     btnLogout: document.getElementById('btn-logout'),
-    storeNav: document.getElementById('store-nav'), // Novo contêiner de botões
-    statusContainer: document.getElementById('status-container'),
-    modal: document.getElementById('modal-overlay'),
-    lblLoja: document.getElementById('lbl-loja'),
-    lblBalanca: document.getElementById('lbl-balanca'),
-    lblSetor: document.getElementById('lbl-setor'),
-    btnConfirmarCarga: document.getElementById('btn-confirmar-carga')
+    storeNav: document.getElementById('store-nav'),
+    statusContainer: document.getElementById('status-container')
 };
 
-let modalContext = { loja: null, balanca: null };
+let contextoEnvio = { loja: null, balanca: null, setor: null };
+
+// Balanças que tiveram conexão verificada com sucesso (liberadas para envio)
+const balancasVerificadas = new Set();
+
+// Marca uma balança como verificada (conexão OK) — libera o envio de carga
+export function marcarBalancaVerificada(loja, balanca) {
+    balancasVerificadas.add(`${loja}_${balanca}`);
+}
+
+// Verifica se a balança já teve a conexão confirmada
+export function balancaEstaVerificada(loja, balanca) {
+    return balancasVerificadas.has(`${loja}_${balanca}`);
+}
 
 // ==========================================
 // TELA DE LOGIN <-> APP
@@ -28,19 +35,21 @@ export function showLoginScreen(message = '') {
     DOM.loginScreen.style.display = 'flex';
     DOM.appScreen.style.display = 'none';
     if (message) {
-        DOM.loginError.textContent = message;
-        DOM.loginError.style.display = 'block';
+        const loginError = document.getElementById('login-error');
+        loginError.textContent = message;
+        loginError.style.display = 'block';
     } else {
-        DOM.loginError.style.display = 'none';
+        const loginError = document.getElementById('login-error');
+        loginError.style.display = 'none';
     }
-    DOM.inputLoginPin.value = '';
+    const inputPin = document.getElementById('input-login-pin');
+    inputPin.value = '';
     setLoginLoading(false);
 }
 
-export function showAppScreen(user) {
+export function showAppScreen() {
     DOM.loginScreen.style.display = 'none';
     DOM.appScreen.style.display = 'block';
-    renderUserBadge(user);
 }
 
 export function setLoginLoading(isLoading) {
@@ -48,48 +57,34 @@ export function setLoginLoading(isLoading) {
     DOM.btnLogin.textContent = isLoading ? 'Entrando...' : 'Entrar';
 }
 
-export function renderUserBadge(user) {
-    let papel = '';
-    if (user.role === 'admin') {
-        papel = 'Administrador Geral';
-    } else if (user.role === 'gerente') {
-        papel = `Gerente - Loja ${user.loja}`;
-    } else {
-        papel = `Supervisor - Loja ${user.loja} - ${user.setores.join(', ')}`;
-    }
-    DOM.userBadge.innerHTML = `<strong>${user.nome}</strong><span>${papel}</span>`;
-}
-
 // ==========================================
 // SELETOR DE LOJA (NAVEGAÇÃO PARA O ADMIN)
 // ==========================================
 export function popularSeletorLojas(lojasIds, onLojaClick) {
     DOM.storeNav.innerHTML = '';
-    DOM.storeNav.style.display = 'flex'; // Exibe a barra para o admin
-    
+    DOM.storeNav.style.display = 'flex';
+
     lojasIds.forEach(id => {
         const btn = document.createElement('button');
         btn.className = 'btn-store-nav';
         btn.textContent = `Loja ${id}`;
-        
+
         btn.addEventListener('click', () => {
-            // Remove a classe 'active' de todos os botões e coloca no botão clicado
             document.querySelectorAll('.btn-store-nav').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             onLojaClick(id);
         });
-        
+
         DOM.storeNav.appendChild(btn);
     });
 }
 
 export function ocultarSeletorDeLoja() {
-    DOM.storeNav.style.display = 'none'; // Esconde para gerente/supervisor
+    DOM.storeNav.style.display = 'none';
 }
 
 export function esconderBotaoTrocarLoja() {
-    // Essa função não faz mais nada pois removemos o botão "voltar", mas deixamos ela aqui 
-    // vazia para não quebrar o app.js que ainda a chama.
+    // Mantido vazio para não quebrar o app.js
 }
 
 export function toggleView(showStore, loja = '') {
@@ -117,15 +112,16 @@ function interpretarStatus(codigoEstado) {
 }
 
 // Constrói os cards na tela.
-// `podeOperar(balancaConfig)` decide se o botão de forçar carga fica ativo para o usuário logado.
-export function renderCards(balancasConfig, arrayBalancasMGV, lojaSelecionada, podeOperar, onForcarCargaClick) {
+// O envio de carga NÃO é um botão aqui: ele só aparece no card de resultado
+// após a verificação de conexão ser bem-sucedida (regra obrigatória).
+export function renderCards(balancasConfig, arrayBalancasMGV, lojaSelecionada, onVerificarConexaoClick) {
     DOM.statusContainer.innerHTML = '';
 
     balancasConfig.forEach(balancaConfig => {
         const dadosAPI = arrayBalancasMGV.find(b => b.Codigo == balancaConfig.id);
         const codigoEstado = dadosAPI ? dadosAPI.EstadoAtual : 0;
         const statusInfo = interpretarStatus(codigoEstado);
-        const autorizado = podeOperar(balancaConfig);
+        const ipBalanca = dadosAPI ? dadosAPI.EnderecoIP : null;
 
         const card = document.createElement('div');
         card.className = 'scale-card';
@@ -141,17 +137,19 @@ export function renderCards(balancasConfig, arrayBalancasMGV, lojaSelecionada, p
             </div>
             <div class="card-body">
                 <p><span class="setor-icon">${getIconeSetor(balancaConfig.setor)}</span> <strong>${balancaConfig.setor}</strong></p>
-                ${dadosAPI ? `<small style="color:#888; display:block; margin-bottom: 10px;">IP: ${dadosAPI.EnderecoIP || 'N/A'}</small>` : ''}
+                ${dadosAPI ? `<small style="color:#888; display:block; margin-bottom: 10px;">IP: ${ipBalanca || 'N/A'}</small>` : ''}
 
-                <button class="btn-forcar ${autorizado ? '' : 'btn-forcar-bloqueado'}" data-id="${balancaConfig.id}" ${autorizado ? '' : 'disabled title="Fora do seu setor autorizado"'}>
-                    ${autorizado ? '🔄 Forçar Carga' : '🔒 Sem permissão'}
-                </button>
+                <div class="card-actions">
+                    <button class="btn-verificar-conexao" data-ip="${ipBalanca || ''}" ${ipBalanca ? '' : 'disabled title="IP não disponível"'}>
+                        📡 Verificar Conexão
+                    </button>
+                </div>
             </div>
         `;
 
-        if (autorizado) {
-            card.querySelector('.btn-forcar').addEventListener('click', () => {
-                onForcarCargaClick(lojaSelecionada, balancaConfig.id, balancaConfig.setor);
+        if (ipBalanca) {
+            card.querySelector('.btn-verificar-conexao').addEventListener('click', () => {
+                onVerificarConexaoClick(ipBalanca, lojaSelecionada, balancaConfig.id, balancaConfig.setor);
             });
         }
 
@@ -160,21 +158,144 @@ export function renderCards(balancasConfig, arrayBalancasMGV, lojaSelecionada, p
 }
 
 // ==========================================
-// MODAL DE CONFIRMAÇÃO (sem PIN — sessão já autenticada)
+// CARD DE RESULTADO DA VERIFICAÇÃO DE CONEXÃO
 // ==========================================
-export function openModal(loja, balanca, setor) {
-    modalContext = { loja, balanca };
-    DOM.lblLoja.textContent = loja;
-    DOM.lblBalanca.textContent = balanca;
-    DOM.lblSetor.textContent = setor;
-    DOM.modal.style.display = 'flex';
+export function mostrarResultadoConexao(resultado, balancaId, setor, onEnviarCarga) {
+    // Remove cards de resultado anteriores
+    document.querySelectorAll('.result-card').forEach(el => el.remove());
+
+    const resultCard = document.createElement('div');
+    resultCard.className = `result-card ${resultado.conectado ? 'result-success' : 'result-error'}`;
+
+    const icone = resultado.conectado ? '✅' : '❌';
+    const titulo = resultado.conectado ? 'Conexão OK' : 'Falha na Conexão';
+
+    let acoesHtml = '';
+    if (resultado.conectado) {
+        acoesHtml = `
+            <button class="btn-resultado-enviar" data-balanca="${balancaId}" data-setor="${setor}">
+                🚀 Enviar Carga Agora
+            </button>
+        `;
+    } else {
+        acoesHtml = `
+            <div class="result-orientacao">
+                <p>⚠️ <strong>Orientações para resolver:</strong></p>
+                <ol>
+                    <li><strong>Mude a balança de local</strong>, para melhorar a conexão Wi-Fi</li>
+                    <li><strong>Verifique se a setinha de rede está fixa no painel da balança</strong> — isso indica que a balança está com rede estável</li>
+                    <li><strong>Remova o equipamento da energia</strong> e aguarde um pouco</li>
+                </ol>
+                <p class="result-bloqueio">🔒 Envio de carga bloqueado por 5 minutos.</p>
+            </div>
+        `;
+    }
+
+    resultCard.innerHTML = `
+        <div class="result-icon">${icone}</div>
+        <h4>${titulo}</h4>
+        <p>${resultado.message}</p>
+        ${acoesHtml}
+    `;
+
+    if (resultado.conectado) {
+        resultCard.querySelector('.btn-resultado-enviar').addEventListener('click', () => {
+            onEnviarCarga(balancaId, setor);
+        });
+    }
+
+    // Insere o card de resultado no topo do container
+    DOM.statusContainer.prepend(resultCard);
 }
 
-export function closeModal() {
-    DOM.modal.style.display = 'none';
-    modalContext = { loja: null, balanca: null };
+// ==========================================
+// CARD DE RESULTADO DO ENVIO DE CARGA
+// ==========================================
+export function mostrarResultadoEnvio(resultado, balancaId, onVoltar) {
+    // Remove cards de resultado/opções anteriores
+    document.querySelectorAll('.result-card, .charge-card').forEach(el => el.remove());
+
+    const ok = resultado.success;
+
+    const resultCard = document.createElement('div');
+    resultCard.className = `result-card ${ok ? 'result-success' : 'result-error'}`;
+
+    const icone = ok ? '✅' : '⚠️';
+    const titulo = ok ? 'Carga enviada!' : 'Falha no envio';
+
+    resultCard.innerHTML = `
+        <div class="result-icon">${icone}</div>
+        <h4>${titulo}</h4>
+        <p>${resultado.message}</p>
+        <button class="btn-resultado-voltar">🏠 Voltar à página principal</button>
+    `;
+
+    resultCard.querySelector('.btn-resultado-voltar').addEventListener('click', () => {
+        onVoltar();
+    });
+
+    DOM.statusContainer.innerHTML = '';
+    DOM.statusContainer.appendChild(resultCard);
 }
 
-export function getModalContext() {
-    return modalContext;
+// ==========================================
+// CARD DE ENVIO DE CARGA (ESTILO SHOW DO MILHÃO)
+// ==========================================
+// Definição das opções de carga (configurável)
+const OPCOES_CARGA = [
+    { id: 'preco', texto: 'Alteração de preço', opcoes: '032', descricao: 'Carga de itens alterados' },
+    { id: 'nutricional', texto: 'Informação extra ou nutricional', opcoes: '041051261', descricao: 'Carga de informação extra/nutricional' },
+    { id: 'teclado', texto: 'Carga de teclado', opcoes: '121261', descricao: 'Carga de teclado' },
+    { id: 'completa', texto: 'Carga de itens completa', opcoes: '031261', descricao: 'Carga completa (demorada)' }
+];
+
+// Exibe o card de opções de envio (estilo show do milhão, sem backdrop)
+export function mostrarCardOpcoesEnvio(loja, balanca, setor, onConfirmar) {
+    contextoEnvio = { loja, balanca, setor };
+
+    const card = document.createElement('div');
+    card.className = 'charge-card';
+
+    card.innerHTML = `
+        <div class="charge-header">
+            <button class="charge-close" title="Fechar">✕</button>
+            <h3>Balança ${balanca}</h3>
+            <p class="charge-setor">${getIconeSetor(setor)} ${setor}</p>
+        </div>
+        <h4 class="charge-question">O que deseja enviar?</h4>
+        <div class="charge-options">
+            ${OPCOES_CARGA.map((opcao, index) => `
+                <button class="charge-option" data-opcoes="${opcao.opcoes}">
+                    <span class="charge-option-numero">${index + 1}</span>
+                    <span class="charge-option-texto">
+                        <strong>${opcao.texto}</strong>
+                        <small>${opcao.descricao}</small>
+                    </span>
+                </button>
+            `).join('')}
+        </div>
+    `;
+
+    DOM.statusContainer.innerHTML = '';
+    DOM.statusContainer.appendChild(card);
+
+    // Fecha o card (volta à tela anterior)
+    card.querySelector('.charge-close').addEventListener('click', () => {
+        DOM.statusContainer = document.getElementById('status-container');
+        DOM.statusContainer.innerHTML = '';
+        // Recarrega a loja para voltar aos cards
+        onConfirmar(null, null, null, null, true); // sinaliza cancelamento
+    });
+
+    // Botões de opções
+    card.querySelectorAll('.charge-option').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const opcoes = btn.dataset.opcoes;
+            onConfirmar(loja, balanca, setor, opcoes);
+        });
+    });
+}
+
+export function getContextoEnvio() {
+    return contextoEnvio;
 }

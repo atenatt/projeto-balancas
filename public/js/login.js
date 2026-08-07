@@ -8,12 +8,11 @@ const inputPin = document.getElementById('input-login-pin');
 const btnLogout = document.getElementById('btn-logout');
 
 async function iniciarApp(user) {
-    showAppScreen(user);
+    showAppScreen();
     await initApp(user);
 }
 
-// Ao carregar a página, verifica se já existe uma sessão válida (evita pedir login de novo
-// enquanto o usuário ainda estiver dentro da janela de 30 min de inatividade)
+// Ao carregar a página, verifica se já existe uma sessão válida
 async function verificarSessaoInicial() {
     const result = await getSession();
     if (result.success) {

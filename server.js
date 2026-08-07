@@ -3,6 +3,7 @@ const session = require('express-session');
 const bcrypt = require('bcryptjs');
 const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
+const { exec } = require('child_process');
 
 const app = express();
 const PORT = 3001;
@@ -97,6 +98,12 @@ const COOLDOWN_MINUTOS = 10;
 const balancasEmCooldown = new Map(); // Guarda a última vez que a balança recebeu carga
 
 // ==========================================
+// BLOQUEIO APÓS FALHA DE CONEXÃO (5 MINUTOS)
+// ==========================================
+const BLOQUEIO_FALHA_MINUTOS = 5;
+const balancasBloqueadas = new Map(); // Guarda o timestamp do bloqueio por falha de ping
+
+// ==========================================
 // BANCO SQLITE
 // ==========================================
 const db = new sqlite3.Database('./data/database.sqlite');
@@ -118,6 +125,16 @@ db.serialize(() => {
         loja TEXT NOT NULL,
         balanca TEXT NOT NULL,
         opcoes TEXT NOT NULL,
+        data_hora DATETIME DEFAULT CURRENT_TIMESTAMP
+    )`);
+
+    // TABELA DE LOGS DE AÇÕES (verificação de conexão, etc.)
+    db.run(`CREATE TABLE IF NOT EXISTS logs_acoes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        usuario TEXT NOT NULL,
+        role TEXT NOT NULL,
+        acao TEXT NOT NULL,
+        detalhes TEXT NOT NULL,
         data_hora DATETIME DEFAULT CURRENT_TIMESTAMP
     )`);
 
@@ -307,6 +324,77 @@ app.get('/api/balancas/:loja', requireAuth, async (req, res) => {
 });
 
 // ==========================================
+// ROTA: VERIFICAR CONEXÃO (PING NO IP DA BALANÇA)
+// ==========================================
+app.post('/api/ping', requireAuth, (req, res) => {
+    const { ip, loja, balanca } = req.body;
+    const user = req.session.user;
+
+    if (!ip) {
+        return res.status(400).json({ success: false, message: 'Informe o IP da balança.' });
+    }
+
+    // Validação básica do formato do IP para evitar injeção de comandos
+    const ipValido = /^(\d{1,3}\.){3}\d{1,3}$/.test(ip);
+    if (!ipValido) {
+        return res.status(400).json({ success: false, message: 'IP inválido.' });
+    }
+
+    console.log(`[INFO] Ping solicitado por ${user.nome} para o IP ${ip}`);
+
+    // Executa o ping (1 pacote, timeout de 3 segundos)
+    // No Linux (container Alpine), usa -c 1 -W 3
+    exec(`ping -c 1 -W 3 ${ip}`, (error, stdout, stderr) => {
+        if (error) {
+            console.log(`[INFO] Ping para ${ip} falhou: ${error.message}`);
+
+            // Registra o bloqueio de 5 minutos para esta balança (se loja/balanca informados)
+            if (loja && balanca) {
+                const bloqueioKey = `${loja}_${balanca}`;
+                balancasBloqueadas.set(bloqueioKey, Date.now());
+                console.log(`[BLOQUEIO] Balança ${balanca} da loja ${loja} bloqueada por ${BLOQUEIO_FALHA_MINUTOS} min (falha de conexão).`);
+            }
+
+            // Registra log da verificação de conexão (falha)
+            db.run(
+                `INSERT INTO logs_acoes (usuario, role, acao, detalhes) VALUES (?, ?, 'verificar_conexao', ?)`,
+                [user.nome, user.role, `Ping falhou - IP ${ip}${loja && balanca ? ` (loja ${loja}, balança ${balanca})` : ''}`],
+                (err) => {
+                    if (err) console.error('[ERRO] Falha ao registrar log de ação:', err.message);
+                }
+            );
+
+            return res.json({ 
+                success: false, 
+                conectado: false, 
+                message: `Sem comunicação com ${ip}. Reinicie a balança e aguarde 5 minutos antes de tentar novamente.` 
+            });
+        }
+
+        // Extrai o tempo de resposta do ping (ex: "time=1.23 ms")
+        const tempoMatch = stdout.match(/time[=<](\d+(?:[.,]\d+)?)/i);
+        const tempoMs = tempoMatch ? tempoMatch[1].replace(',', '.') : null;
+
+        console.log(`[INFO] Ping para ${ip} OK (${tempoMs || '?'} ms)`);
+
+        // Registra log da verificação de conexão (sucesso)
+        db.run(
+            `INSERT INTO logs_acoes (usuario, role, acao, detalhes) VALUES (?, ?, 'verificar_conexao', ?)`,
+            [user.nome, user.role, `Ping OK - IP ${ip}${tempoMs ? ` (${tempoMs} ms)` : ''}${loja && balanca ? ` (loja ${loja}, balança ${balanca})` : ''}`],
+            (err) => {
+                if (err) console.error('[ERRO] Falha ao registrar log de ação:', err.message);
+            }
+        );
+
+        res.json({ 
+            success: true, 
+            conectado: true, 
+            message: `Comunicação OK com ${ip}${tempoMs ? ` (${tempoMs} ms)` : ''}.` 
+        });
+    });
+});
+
+// ==========================================
 // ROTA: ENVIAR CARGA (COM LOG E COOLDOWN DE 10 MIN)
 // ==========================================
 app.post('/api/carga', requireAuth, async (req, res) => {
@@ -320,10 +408,23 @@ app.post('/api/carga', requireAuth, async (req, res) => {
         return res.status(403).json({ success: false, message: 'Você não tem permissão para operar esta balança.' });
     }
 
+    // 1.5 Verificação de bloqueio por falha de conexão (5 minutos)
+    const bloqueioKey = `${loja}_${balanca}`;
+    const bloqueioInicio = balancasBloqueadas.get(bloqueioKey);
+    const agora = Date.now();
+
+    if (bloqueioInicio && (agora - bloqueioInicio) < (BLOQUEIO_FALHA_MINUTOS * 60 * 1000)) {
+        const tempoRestanteMs = (BLOQUEIO_FALHA_MINUTOS * 60 * 1000) - (agora - bloqueioInicio);
+        const minutosRestantes = Math.ceil(tempoRestanteMs / 60000);
+        return res.status(423).json({ 
+            success: false, 
+            message: `Balança bloqueada por falha de conexão. Reinicie a balança e aguarde ${minutosRestantes} minuto(s) para enviar carga.` 
+        });
+    }
+
     // 2. Verificação do Cooldown (10 minutos)
     const cooldownKey = `${loja}_${balanca}`;
     const ultimaCarga = balancasEmCooldown.get(cooldownKey);
-    const agora = Date.now();
 
     if (ultimaCarga && (agora - ultimaCarga) < (COOLDOWN_MINUTOS * 60 * 1000)) {
         const tempoRestanteMs = (COOLDOWN_MINUTOS * 60 * 1000) - (agora - ultimaCarga);
@@ -349,12 +450,21 @@ app.post('/api/carga', requireAuth, async (req, res) => {
         // 5. Registra o Cooldown para esta balança
         balancasEmCooldown.set(cooldownKey, agora);
 
-        // 6. Registra no Log do Banco de Dados
+        // 6. Registra no Log do Banco de Dados (tabela logs_carga)
         db.run(
             `INSERT INTO logs_carga (usuario, role, loja, balanca, opcoes) VALUES (?, ?, ?, ?, ?)`,
             [user.nome, user.role, lojaFormatada, balancaFormatada, opcoes],
             (err) => {
                 if (err) console.error('[ERRO] Falha ao registrar log de carga no banco:', err.message);
+            }
+        );
+
+        // 6.5 Registra log de ação de envio de carga (tabela logs_acoes)
+        db.run(
+            `INSERT INTO logs_acoes (usuario, role, acao, detalhes) VALUES (?, ?, 'enviar_carga', ?)`,
+            [user.nome, user.role, `Carga enviada - loja ${lojaFormatada}, balança ${balancaFormatada}, opções ${opcoes}`],
+            (err) => {
+                if (err) console.error('[ERRO] Falha ao registrar log de ação:', err.message);
             }
         );
 

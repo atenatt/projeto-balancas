@@ -65,15 +65,29 @@ export async function fetchStatusBalancas(loja) {
 }
 
 // --- Forçar carga (autorização feita via sessão no backend, sem PIN aqui) ---
-export async function enviarCargaBalanca(loja, balanca) {
+export async function enviarCargaBalanca(loja, balanca, opcoes = '031') {
     try {
         const response = await apiFetch('/api/carga', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ loja, balanca })
+            body: JSON.stringify({ loja, balanca, opcoes })
         });
         return await response.json();
     } catch (error) {
         return { success: false, message: 'Erro ao comunicar com o servidor.' };
+    }
+}
+
+// --- Verificar conexão (ping no IP da balança) ---
+export async function verificarConexao(ip, loja, balanca) {
+    try {
+        const response = await apiFetch('/api/ping', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ip, loja, balanca })
+        });
+        return await response.json();
+    } catch (error) {
+        return { success: false, conectado: false, message: 'Erro ao comunicar com o servidor.' };
     }
 }
